@@ -2,45 +2,26 @@
 
 App privada de hábitos (una sola persona) con forma de web instalable. Los
 datos se guardan **solo en tu dispositivo**, en el navegador; no hay cuentas,
-servidores ni base de datos. El cielo cambia con la hora y el contenido vive
-en paneles de cristal.
+servidores ni base de datos. El sol sube a medida que cumples lo del día.
 
 **Enlace:** https://alba-nine-phi.vercel.app  
 (ábrelo en el móvil o en el ordenador; cada dispositivo guarda sus propios datos)
 
 ## Estado
 
-- **Etapa 0 · Base y diseño** ✅
-  - Proyecto Next.js 16 + TypeScript + Tailwind 4.
-  - Cielo vivo (alba, día, atardecer, noche), cristal, modo día y noche.
-  - Navegación, pantalla **Hoy**, **Progreso** y **Ajustes**.
-- **Etapa 1 · Primera versión que sirve** ✅
-  - Hábitos reales de tres tipos: cantidad con meta (vasos, minutos…),
-    hecho o no hecho, y evitar.
-  - Todo se guarda en el propio navegador (`localStorage`). Al recargar o
-    cerrar la app sigue ahí; si abres dos pestañas, se sincronizan.
-  - **Hoy**: saludo, aro con el porcentaje del día, frase con lo que falta,
-    lista de hábitos para marcar, semana real y racha de días seguidos.
-    Si hoy no toca ningún hábito, lo dice y deja descansar.
-  - **Ajustes**: crear, editar y borrar hábitos (nombre, tipo, meta, paso,
-    unidad, días de la semana, color e icono) y apariencia.
-  - **Tus datos**: exportar una copia `.json` e importarla para cambiar de
-    móvil o recuperar lo perdido. Importar sustituye los datos actuales
-    después de confirmar.
-  - Estados de carga, vacío, descanso y datos dañados (nunca se borran solos).
-  - Publicada en Vercel: https://alba-nine-phi.vercel.app
-- **Etapa 2 · Gráficas** ✅
-  - **Progreso** ya es una pantalla real: tu constancia en los últimos 30 días
-    con una frase clara, mapa de calor de las últimas 12 semanas (cada cuadro
-    es un día; los puntos son días de descanso), cuatro cifras en **En
-    resumen** (cumplimiento, días completos, racha actual y mejor racha),
-    barras **Por día de la semana** con una frase que dice tu mejor y tu peor
-    día, y cumplimiento por hábito en **Tus hábitos**.
-  - Solo cuentan días ya cerrados (hoy no hunde las medias) y los hábitos
-    cuentan desde su fecha de creación y en sus días. Sin librerías de
-    gráficas: dibujos ligeros y accesibles con texto alternativo por semana,
-    por día de la semana y por hábito.
-  - Estados de carga, error, sin hábitos y sin registros.
+- **Etapas 0 a 2 · Base, hábitos y progreso** ✅ (rediseñadas en diciembre de
+  2026)
+  - Tres tipos de hábito: contar hasta una meta, hacer una vez y evitar.
+  - Unidad propia, metas con decimales, 89 iconos con buscador y 12 colores.
+  - **Hoy**: qué falta, los últimos siete días y la lista para registrar. Se
+    puede elegir un día pasado para verlo o corregirlo. En escritorio, también
+    el mes.
+  - **Detalle de un hábito**: sumar o restar, rachas y su mes.
+  - **Progreso**: calendario por meses, racha actual y mejor racha, qué días de
+    la semana van mejor y cumplimiento por hábito en 30 días. Hoy no cuenta en
+    las medias.
+  - **Ajustes**: apariencia, hábitos y su orden, y copia de seguridad.
+  - Registrar, añadir y borrar se pueden deshacer desde el aviso.
 - **Etapa 3 · Avisos según tus datos** — pendiente: avisos útiles a partir de
   tus registros.
 - **Etapa 4 · Instalar como app (PWA) y sin conexión** — pendiente: añadir a
@@ -54,7 +35,7 @@ La dirección visual y las reglas de diseño están en [`DESIGN.md`](./DESIGN.md
 - Se guardan en `localStorage` con la clave `alba-data`, como
   `{ version: 1, habits, entries }`, en el navegador donde uses Alba.
 - No se envían a ningún servidor. Si borras los datos del navegador, se
-  pierden; por eso existe **Exportar copia** en Ajustes → Tus datos.
+  pierden; por eso existe **Exportar copia** en Ajustes → Copia de seguridad.
 - La copia exportada se llama `alba-copia-AAAA-MM-DD.json` y lleva
   `{ app: "alba", version: 1, exportedAt, habits, entries }`.
 - Para pasarla a otro dispositivo: exporta en el viejo e importa en el nuevo.
@@ -86,17 +67,14 @@ npm run build      # compilación de producción
 src/
   app/            rutas (Hoy, Progreso, Ajustes), estilos globales, icono
   components/
-    brand/        marca (sol sobre el horizonte)
-    shell/        cabecera, navegación de escritorio y móvil, aviso de guardado
-    sky/          fondo del cielo
-    theme/        apariencia (automático / día / noche)
-    today/        saludo, aro, filas de hábitos, semana real
-    progress/     tarjetas de Progreso: constancia, mapa, resumen, días y hábitos
-    habits/       hojas de crear/editar hábito y confirmación
-    settings/     apariencia, tus hábitos y tus datos
-  lib/            almacén local, fechas, resumen del día/semana, estadísticas
-                  de Progreso (stats.ts), copias y estilos
-  styles/         tokens de diseño, cielo e interfaz
+    shell/        barra, avisos y pantalla de datos ilegibles
+    today/        cielo, filas de hábitos y primer día
+    progress/     calendario, rachas y días de la semana
+    settings/     apariencia, hábitos y copias
+    sheets/       detalle y formulario de hábito
+    ui/           piezas comunes: iconos, días, mes, selector, alerta
+  lib/            datos, estadísticas, fechas, copias, tema y vidrio
+  styles/         tokens del diseñador y estilos por pantalla
 ```
 
 ## Claves y secretos

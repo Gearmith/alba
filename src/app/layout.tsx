@@ -1,8 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import { SkyBackground } from "@/components/sky/SkyBackground";
 import { AppShell } from "@/components/shell/AppShell";
+
+/* En iPhone y Mac se usa SF; Inter solo se descarga donde no existe. */
+const inter = Inter({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--fuente-inter",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: {
@@ -10,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s · Alba",
   },
   description:
-    "Un cielo que cambia contigo: registra tus hábitos, mira tu progreso y entiende tus días.",
+    "Registra tus hábitos, mira qué te falta hoy y qué días te van mejor.",
   applicationName: "Alba",
 };
 
@@ -19,17 +28,16 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#a6d2ff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1334" },
+    { media: "(prefers-color-scheme: light)", color: "#F3F5F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1122" },
   ],
 };
 
 /**
- * Se ejecuta antes de pintar para que el cielo y el tema correctos estén
- * listos desde el primer fotograma (sin destellos). Mantener en sintonía
- * con src/lib/appearance.ts.
+ * Se ejecuta antes de pintar para que el tema correcto esté listo desde el
+ * primer fotograma. Mantener en sintonía con src/lib/appearance.ts.
  */
-const APPEARANCE_SCRIPT = `(function(){try{var a=localStorage.getItem("alba-appearance");if(a!=="light"&&a!=="dark"){a="auto"}var h=new Date().getHours();var p=a==="light"?"day":a==="dark"?"night":h>=5&&h<8?"dawn":h>=8&&h<18?"day":h>=18&&h<21?"dusk":"night";var r=document.documentElement;r.dataset.sky=p;r.dataset.theme=p==="night"?"dark":"light";r.dataset.appearance=a}catch(e){}})();`;
+const APPEARANCE_SCRIPT = `(function(){var a=null;try{a=localStorage.getItem("alba-appearance")}catch(e){}var h=new Date().getHours();document.documentElement.dataset.tema=a==="light"?"dia":a==="dark"?"noche":h<6||h>=18?"noche":"dia"})();`;
 
 export default function RootLayout({
   children,
@@ -37,16 +45,14 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      data-sky="day"
-      data-theme="light"
-      data-appearance="auto"
+      data-tema="dia"
+      className={inter.variable}
       suppressHydrationWarning
     >
       <body>
         <Script id="alba-appearance" strategy="beforeInteractive">
           {APPEARANCE_SCRIPT}
         </Script>
-        <SkyBackground />
         <AppShell>{children}</AppShell>
       </body>
     </html>

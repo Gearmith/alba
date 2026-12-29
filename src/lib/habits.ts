@@ -1,38 +1,6 @@
-import {
-  Apple,
-  Ban,
-  Bed,
-  Bike,
-  BookOpen,
-  Brain,
-  Broom,
-  CigaretteOff,
-  CircleCheck,
-  Code,
-  Coffee,
-  Droplets,
-  Dumbbell,
-  Flower2,
-  Focus,
-  Footprints,
-  GlassWater,
-  Hash,
-  HeartPulse,
-  Languages,
-  Leaf,
-  Moon,
-  Music,
-  NotebookPen,
-  Palette,
-  Pencil,
-  Pill,
-  PiggyBank,
-  Salad,
-  Smartphone,
-  Sun,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import type { HabitIconName } from "@/lib/habit-icons";
+
+export type { HabitIconName };
 
 export const HABIT_COLORS = [
   "blue",
@@ -44,6 +12,9 @@ export const HABIT_COLORS = [
   "purple",
   "yellow",
   "red",
+  "lime",
+  "brown",
+  "gray",
 ] as const;
 
 export type HabitColor = (typeof HABIT_COLORS)[number];
@@ -58,77 +29,15 @@ export const COLOR_LABELS: Record<HabitColor, string> = {
   purple: "Morado",
   yellow: "Amarillo",
   red: "Rojo",
+  lime: "Lima",
+  brown: "Café",
+  gray: "Gris",
 };
 
-export const HABIT_ICONS = {
-  droplets: Droplets,
-  "glass-water": GlassWater,
-  dumbbell: Dumbbell,
-  bike: Bike,
-  footprints: Footprints,
-  salad: Salad,
-  apple: Apple,
-  pill: Pill,
-  "heart-pulse": HeartPulse,
-  brain: Brain,
-  focus: Focus,
-  "book-open": BookOpen,
-  pencil: Pencil,
-  "notebook-pen": NotebookPen,
-  languages: Languages,
-  code: Code,
-  music: Music,
-  palette: Palette,
-  moon: Moon,
-  bed: Bed,
-  sun: Sun,
-  coffee: Coffee,
-  "flower-2": Flower2,
-  leaf: Leaf,
-  broom: Broom,
-  wallet: Wallet,
-  "piggy-bank": PiggyBank,
-  smartphone: Smartphone,
-  "cigarette-off": CigaretteOff,
-  ban: Ban,
-} as const satisfies Record<string, LucideIcon>;
-
-export type HabitIconName = keyof typeof HABIT_ICONS;
-
-export const HABIT_ICON_NAMES = Object.keys(HABIT_ICONS) as HabitIconName[];
-
-export const ICON_LABELS: Record<HabitIconName, string> = {
-  droplets: "Agua",
-  "glass-water": "Beber",
-  dumbbell: "Ejercicio",
-  bike: "Bici",
-  footprints: "Caminar",
-  salad: "Comer sano",
-  apple: "Fruta",
-  pill: "Medicina",
-  "heart-pulse": "Salud",
-  brain: "Mente",
-  focus: "Concentración",
-  "book-open": "Leer",
-  pencil: "Escribir",
-  "notebook-pen": "Diario",
-  languages: "Idioma",
-  code: "Código",
-  music: "Música",
-  palette: "Arte",
-  moon: "Dormir",
-  bed: "Descanso",
-  sun: "Mañana",
-  coffee: "Café",
-  "flower-2": "Calma",
-  leaf: "Naturaleza",
-  broom: "Limpieza",
-  wallet: "Dinero",
-  "piggy-bank": "Ahorrar",
-  smartphone: "Móvil",
-  "cigarette-off": "No fumar",
-  ban: "Evitar",
-};
+/** Clase que define `--tono` con el color del hábito. */
+export function toneClass(color: HabitColor): string {
+  return `tone-${color}`;
+}
 
 export const HABIT_TYPES = ["count", "check", "avoid"] as const;
 
@@ -136,23 +45,11 @@ export type HabitType = (typeof HABIT_TYPES)[number];
 
 export const HABIT_TYPE_INFO: Record<
   HabitType,
-  { title: string; description: string; Icon: LucideIcon }
+  { title: string; help: string }
 > = {
-  count: {
-    title: "Cantidad",
-    description: "Suma vasos, minutos, páginas…",
-    Icon: Hash,
-  },
-  check: {
-    title: "Hecho o no hecho",
-    description: "Una vez al día: lo haces o no.",
-    Icon: CircleCheck,
-  },
-  avoid: {
-    title: "Evitar",
-    description: "Para lo que quieres no hacer.",
-    Icon: Ban,
-  },
+  count: { title: "Contar", help: "Suma poco a poco hasta llegar a tu meta." },
+  check: { title: "Hacer", help: "Lo marcas una vez al día." },
+  avoid: { title: "Evitar", help: "Lo marcas al final del día si lo evitaste." },
 };
 
 export type Habit = {
@@ -161,7 +58,7 @@ export type Habit = {
   icon: HabitIconName;
   color: HabitColor;
   type: HabitType;
-  /** Meta diaria. En «check» y «avoid» siempre es 1. */
+  /** Meta diaria, hasta con dos decimales. En «check» y «avoid» siempre es 1. */
   goal: number;
   /** Cuánto suma cada toque en «count». En el resto siempre es 1. */
   step: number;
@@ -184,3 +81,82 @@ export const WEEKDAY_NAMES = [
   "Sábado",
   "Domingo",
 ] as const;
+
+/** Minúsculas y sin tildes, para comparar y buscar. */
+export function plainText(text: string): string {
+  return text
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+// Gana la primera regla que coincide.
+const ICON_RULES: Array<[RegExp, HabitIconName]> = [
+  [/agua/, "droplets"],
+  [/beb|tomar/, "glass-water"],
+  [/ejerc|gim|pesas|entren/, "dumbbell"],
+  [/bici/, "bike"],
+  [/fum/, "cigarette-off"],
+  [/ingl|idiom|franc|portug|alem/, "languages"],
+  [/estud|univer|curso/, "graduation-cap"],
+  [/\bleer|lectura|libro/, "book-open"],
+  [/diario/, "notebook-pen"],
+  [/escrib/, "pencil"],
+  [/camin|corr|andar|pasos/, "footprints"],
+  [/dorm|acost/, "moon"],
+  [/madrug|despert/, "alarm-clock"],
+  [/medit|yoga|calma/, "flower-2"],
+  [/respir/, "wind"],
+  [/program|codig/, "code"],
+  [/concentr|foco/, "focus"],
+  [/guitar/, "guitar"],
+  [/music|piano|cantar/, "music"],
+  [/dibuj|pint/, "palette"],
+  [/plant|regar/, "sprout"],
+  [/limpi|orden|aseo/, "broom"],
+  [/ahorr/, "piggy-bank"],
+  [/gast|dinero|plata/, "wallet"],
+  [/pastill|medic|vitam/, "pill"],
+  [/fruta/, "apple"],
+  [/verdur/, "carrot"],
+  [/cocin/, "cooking-pot"],
+  [/azucar|dulce/, "candy-off"],
+  [/alcohol|cerveza|licor/, "wine-off"],
+  [/cafe/, "coffee"],
+  [/celular|movil|telefono|redes/, "smartphone"],
+  [/perro/, "dog"],
+  [/gato/, "cat"],
+  [/llamar|familia|mama|papa/, "phone"],
+  [/jug|videoj/, "gamepad"],
+  [/nad/, "waves"],
+  [/estir/, "stretch"],
+];
+
+/** Icono que corresponde a lo que se escribe en el nombre. */
+export function iconForName(name: string): HabitIconName {
+  const text = plainText(name);
+  return ICON_RULES.find(([rule]) => rule.test(text))?.[1] ?? "circle-check";
+}
+
+/** Unidades frecuentes, con la meta y el paso que propone cada una. */
+export const UNITS = [
+  { many: "vasos", goal: 8, step: 1 },
+  { many: "minutos", goal: 30, step: 5 },
+  { many: "páginas", goal: 20, step: 5 },
+  { many: "veces", goal: 3, step: 1 },
+  { many: "pasos", goal: 8000, step: 1000 },
+  { many: "km", goal: 5, step: 0.5 },
+  { many: "horas", goal: 8, step: 0.5 },
+  { many: "litros", goal: 2, step: 0.25 },
+];
+
+/** «flexiones» → «flexión», «veces» → «vez». El resultado se puede corregir. */
+export function singularize(many: string): string {
+  const text = many.trim();
+  if (text === "meses") return "mes";
+  if (/iones$/.test(text)) return `${text.slice(0, -5)}ión`;
+  if (/ces$/.test(text)) return `${text.slice(0, -3)}z`;
+  if (/[lrndj]es$/.test(text)) return text.slice(0, -2);
+  return text.replace(/s$/, "");
+}

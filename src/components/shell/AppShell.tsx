@@ -1,34 +1,25 @@
-import Link from "next/link";
-import { BrandMark } from "@/components/brand/BrandMark";
-import { AppearanceToggle } from "@/components/theme/AppearanceToggle";
-import { SaveErrorNotice } from "@/components/shell/SaveErrorNotice";
-import { DesktopNav, MobileNav } from "@/components/shell/Nav";
+"use client";
+
+import { DataError } from "@/components/shell/DataError";
+import { NavBar } from "@/components/shell/NavBar";
+import { NoticeRegion } from "@/components/shell/NoticeRegion";
+import { SheetHost } from "@/components/sheets/SheetHost";
+import { useAlba } from "@/lib/alba-store";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const failed = useAlba().status === "error";
+
   return (
     <>
       <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
-      <header className="topbar">
-        <div className="topbar__inner">
-          <Link
-            href="/"
-            className="brand glass glass--float pill"
-            aria-label="Alba, ir a Hoy"
-          >
-            <BrandMark size={26} />
-            <span className="brand__name">Alba</span>
-          </Link>
-          <DesktopNav />
-          <AppearanceToggle />
-        </div>
-      </header>
-      <main id="contenido" className="page" tabIndex={-1}>
-        <SaveErrorNotice />
-        {children}
+      {!failed && <NavBar />}
+      <main id="contenido" tabIndex={-1}>
+        {failed ? <DataError /> : children}
       </main>
-      <MobileNav />
+      <NoticeRegion />
+      <SheetHost />
     </>
   );
 }

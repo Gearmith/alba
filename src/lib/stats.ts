@@ -1,4 +1,4 @@
-import { WEEKDAY_LETTERS, WEEKDAY_NAMES, type Habit } from "@/lib/habits";
+import { WEEKDAY_LETTERS, type Habit } from "@/lib/habits";
 import {
   addDays,
   dateKey,
@@ -8,72 +8,125 @@ import {
   weekdayIndex,
   type AlbaData,
 } from "@/lib/alba";
+import { weekdayPlural } from "@/lib/dates";
 
-/** Días cerrados que miran las medias (de ayer hacia atrás; hoy no cuenta). */
+/** Días cerrados que mira el porcentaje de cada hábito (hoy no cuenta). */
 export const RECENT_DAYS = 30;
-/** Semanas que enseña el mapa de constancia (incluye la semana actual). */
-export const HEATMAP_WEEKS = 12;
+/** Días cerrados que comparan los días de la semana. */
+const WEEKDAY_WINDOW = 75;
+/** Con menos días cerrados, comparar días de la semana no dice nada. */
+const MIN_DAYS_TO_COMPARE = 10;
 const MAX_STREAK_LOOKBACK = 3660; // 10 años
 
-function earliestStartKey(data: AlbaData): string | null {
-  if (data.habits.length === 0) return null;
-  let earliest = habitStartKey(data.habits[0]);
+/** Avance de un día: null si ese día no tocaba nada. */
+export type Progress = { ratio: number; complete: boolean } | null;
+
+export function earliestStartKey(data: AlbaData): string | null {
+  let earliest: string | null = null;
   for (const habit of data.habits) {
     const key = habitStartKey(habit);
-    if (key < earliest) earliest = key;
+    if (earliest === null || key < earliest) earliest = key;
   }
   return earliest;
 }
 
-/* ---------- Medias de los últimos días cerrados ---------- */
+export function dayProgress(data: AlbaData, date: Date): Progress {
+  const stats = dayStats(data, date);
+  if (stats.total === 0) return null;
+  return { ratio: stats.ratio, complete: stats.done === stats.total };
+}
 
-export type RangeStats = {
-  days: number;
-  scheduledDays: number;
-  completedDays: number;
-  averageRatio: number | null;
-  /** true si los hábitos ya existían al empezar la ventana. */
-  fullWindow: boolean;
-};
-
-export function rangeStats(
+export function habitProgress(
   data: AlbaData,
-  today: Date,
-  days: number = RECENT_DAYS,
-): RangeStats {
-  let scheduledDays = 0;
-  let completedDays = 0;
-  let sum = 0;
-
-  for (let i = days; i >= 1; i--) {
-    const date = addDays(today, -i);
-    const stats = dayStats(data, date);
-    if (stats.total === 0) continue;
-    scheduledDays++;
-    sum += stats.ratio;
-    if (stats.done === stats.total) completedDays++;
-  }
-
-  const earliest = earliestStartKey(data);
-  const windowStartKey = dateKey(addDays(today, -days));
-
+  habit: Habit,
+  date: Date,
+): Progress {
+  const key = dateKey(date);
+  if (key < habitStartKey(habit)) return null;
+  if (!habit.weekdays.includes(weekdayIndex(date))) return null;
+  const value = habitValue(data, key, habit.id);
   return {
-    days,
-    scheduledDays,
-    completedDays,
-    averageRatio: scheduledDays > 0 ? sum / scheduledDays : null,
-    fullWindow: earliest !== null && earliest <= windowStartKey,
+    ratio: Math.min(1, value / habit.goal),
+    complete: value >= habit.goal,
   };
 }
 
-export function constancySentence(stats: RangeStats): string {
-  if (stats.averageRatio === null) {
-    return "Todavía no hay días cerrados. En cuanto termine tu primer día, aquí verás tu constancia.";
+/** true si ya terminó algún día con hábitos. */
+export function hasHistory(data: AlbaData, today: Date): boolean {
+  const earliest = earliestStartKey(data);
+  if (earliest === null) return false;
+  for (let i = 1; i <= MAX_STREAK_LOOKBACK; i++) {
+    const date = addDays(today, -i);
+    if (dateKey(date) < earliest) return false;
+    if (dayStats(data, date).total > 0) return true;
   }
-  const pct = Math.round(
-    Math.min(1, Math.max(0, stats.averageRatio)) * 100,
+  return false;
+}
+
+/* ---------- Rachas ---------- */
+
+export type Streaks = { current: number; best: number };
+
+/**
+ * Racha hasta `from` y mejor racha. Los días en que no toca nada ni suman ni
+ * cortan, y el propio día `from` tampoco corta si aún está a medias.
+ */
+function streaks(
+  from: Date,
+  startKey: string | null,
+  progress: (date: Date) => Progress,
+): Streaks {
+  if (startKey === null) return { current: 0, best: 0 };
+  let run = 0;
+  let best = 0;
+  let current: number | null = null;
+
+  for (let i = 0; i <= MAX_STREAK_LOOKBACK; i++) {
+    const date = addDays(from, -i);
+    if (dateKey(date) < startKey) break;
+    const day = progress(date);
+    if (day === null) continue;
+    if (day.complete) {
+      run++;
+      best = Math.max(best, run);
+    } else if (i > 0) {
+      current ??= run;
+      run = 0;
+    }
+  }
+  return { current: current ?? run, best };
+}
+
+export function totalStreaks(data: AlbaData, today: Date): Streaks {
+  return streaks(today, earliestStartKey(data), (date) =>
+    dayProgress(data, date),
   );
-  return `Cumpliste el ${pct} % de lo que te propusiste.`;
+}
+
+export function habitStreaks(
+  data: AlbaData,
+  habit: Habit,
+  from: Date,
+): Streaks {
+  return streaks(from, habitStartKey(habit), (date) =>
+    habitProgress(data, habit, date),
+  );
+}
+
+/* ---------- Por hábito ---------- */
+
+/** «90%» de los últimos 30 días cerrados, o «Nuevo» si aún no hay ninguno. */
+export function habitRate(data: AlbaData, habit: Habit, today: Date): string {
+  let scheduled = 0;
+  let completed = 0;
+  for (let i = 1; i <= RECENT_DAYS; i++) {
+    const day = habitProgress(data, habit, addDays(today, -i));
+    if (day === null) continue;
+    scheduled++;
+    if (day.complete) completed++;
+  }
+  if (scheduled === 0) return "Nuevo";
+  return `${Math.round((completed / scheduled) * 100)}%`;
 }
 
 /* ---------- Por día de la semana ---------- */
@@ -81,229 +134,80 @@ export function constancySentence(stats: RangeStats): string {
 export type WeekdayStat = {
   weekday: number;
   letter: string;
-  name: string;
-  average: number | null;
+  /** Media de 0 a 100, o null si aún no hay días. */
+  percent: number | null;
   days: number;
 };
 
-export function weekdayStats(
-  data: AlbaData,
-  today: Date,
-  days: number = RECENT_DAYS,
-): WeekdayStat[] {
+export function weekdayStats(data: AlbaData, today: Date): WeekdayStat[] {
   const sums = new Array<number>(7).fill(0);
   const counts = new Array<number>(7).fill(0);
-
-  for (let i = days; i >= 1; i--) {
+  for (let i = 1; i <= WEEKDAY_WINDOW; i++) {
     const date = addDays(today, -i);
-    const stats = dayStats(data, date);
-    if (stats.total === 0) continue;
-    const weekday = weekdayIndex(date);
-    sums[weekday] += stats.ratio;
-    counts[weekday] += 1;
+    const day = dayProgress(data, date);
+    if (day === null) continue;
+    sums[weekdayIndex(date)] += day.ratio;
+    counts[weekdayIndex(date)]++;
   }
-
   return WEEKDAY_LETTERS.map((letter, weekday) => ({
     weekday,
     letter,
-    name: WEEKDAY_NAMES[weekday],
-    average: counts[weekday] > 0 ? sums[weekday] / counts[weekday] : null,
+    percent:
+      counts[weekday] > 0
+        ? Math.round((sums[weekday] / counts[weekday]) * 100)
+        : null,
     days: counts[weekday],
   }));
 }
 
-export function weekdayInsight(stats: WeekdayStat[]): string | null {
-  let totalDays = 0;
-  let weightedSum = 0;
-
-  for (const stat of stats) {
-    totalDays += stat.days;
-    if (stat.average !== null) weightedSum += stat.average * stat.days;
-  }
-  if (totalDays < 10) return null;
-
-  const candidates = stats.filter(
-    (stat) => stat.average !== null && stat.days >= 2,
+export function weekdaySentence(stats: WeekdayStat[]): string {
+  const known = stats.filter(
+    (stat): stat is WeekdayStat & { percent: number } => stat.percent !== null,
   );
-  if (candidates.length >= 2) {
-    let best = candidates[0];
-    let worst = candidates[0];
-    for (const stat of candidates) {
-      if ((stat.average ?? 0) > (best.average ?? 0)) best = stat;
-      if ((stat.average ?? 0) < (worst.average ?? 0)) worst = stat;
-    }
-    const gap = (best.average ?? 0) - (worst.average ?? 0);
-    if (gap >= 0.15) {
-      const bestName = best.name.toLocaleLowerCase("es");
-      const worstName = worst.name.toLocaleLowerCase("es");
-      return `Tu mejor día es el ${bestName}; el que más te cuesta, el ${worstName}.`;
-    }
+  const days = known.reduce((sum, stat) => sum + stat.days, 0);
+  if (days < MIN_DAYS_TO_COMPARE || known.length < 2) {
+    return "Aún no hay suficientes días para comparar";
   }
-
-  if (weightedSum / totalDays >= 0.75) {
-    return "Te mantienes bastante constante todos los días.";
-  }
-  return null;
+  const best = known.reduce((a, b) => (b.percent > a.percent ? b : a));
+  const worst = known.reduce((a, b) => (b.percent < a.percent ? b : a));
+  if (best.percent === worst.percent) return "Todos los días te van igual.";
+  return `Los ${weekdayPlural(best.weekday)} te van mejor. Los ${weekdayPlural(worst.weekday)} cuestan más.`;
 }
 
-/* ---------- Por hábito ---------- */
+/* ---------- Mes ---------- */
 
-export type HabitStat = {
-  habit: Habit;
-  scheduled: number;
-  completed: number;
-  ratio: number | null;
-};
-
-export function habitStats(
-  data: AlbaData,
-  today: Date,
-  days: number = RECENT_DAYS,
-): HabitStat[] {
-  return data.habits.map((habit) => {
-    const start = habitStartKey(habit);
-    let scheduled = 0;
-    let completed = 0;
-
-    for (let i = days; i >= 1; i--) {
-      const date = addDays(today, -i);
-      const key = dateKey(date);
-      if (key < start) continue;
-      if (!habit.weekdays.includes(weekdayIndex(date))) continue;
-      scheduled++;
-      if (habitValue(data, key, habit.id) >= habit.goal) completed++;
-    }
-
-    return {
-      habit,
-      scheduled,
-      completed,
-      ratio: scheduled > 0 ? completed / scheduled : null,
-    };
-  });
-}
-
-/* ---------- Mapa de las últimas semanas ---------- */
-
-export type HeatDay = {
+export type MonthDay = {
   key: string;
   date: Date;
-  weekday: number;
-  isToday: boolean;
-  future: boolean;
-  state: "empty" | "rest" | "day";
-  ratio: number;
-  complete: boolean;
+  progress: Progress;
 };
 
-export type HeatWeek = {
-  days: HeatDay[];
-  label: string;
-  /** Días ya pasados (o hoy) con algún hábito programado. */
-  scheduled: number;
-  completed: number;
-  partial: number;
+export type MonthSummary = {
+  days: MonthDay[];
+  complete: number;
+  counted: number;
 };
 
-const SHORT_DATE = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "short",
-});
-
-function formatDayMonth(date: Date): string {
-  return SHORT_DATE.format(date).replace(".", "");
-}
-
-export function heatmapWeeks(
-  data: AlbaData,
+/** Días del mes de `month`. Los que aún no llegan van sin avance. */
+export function monthSummary(
+  month: Date,
   today: Date,
-  weeks: number = HEATMAP_WEEKS,
-): HeatWeek[] {
+  progress: (date: Date) => Progress,
+): MonthSummary {
   const todayKey = dateKey(today);
-  const earliest = earliestStartKey(data);
-  const currentMonday = addDays(today, -weekdayIndex(today));
-  const result: HeatWeek[] = [];
-
-  for (let w = weeks - 1; w >= 0; w--) {
-    const monday = addDays(currentMonday, -w * 7);
-    const days: HeatDay[] = [];
-    let scheduled = 0;
-    let completed = 0;
-    let partial = 0;
-
-    for (let offset = 0; offset < 7; offset++) {
-      const date = addDays(monday, offset);
-      const key = dateKey(date);
-      const future = key > todayKey;
-      const isToday = key === todayKey;
-
-      let state: HeatDay["state"] = "empty";
-      let ratio = 0;
-      let complete = false;
-
-      if (!future && earliest !== null && key >= earliest) {
-        const stats = dayStats(data, date);
-        if (stats.total === 0) {
-          state = "rest";
-        } else {
-          state = "day";
-          ratio = stats.ratio;
-          complete = stats.done === stats.total;
-          scheduled++;
-          if (complete) completed++;
-          else if (ratio > 0) partial++;
-        }
-      }
-
-      days.push({
-        key,
-        date,
-        weekday: weekdayIndex(date),
-        isToday,
-        future,
-        state,
-        ratio,
-        complete,
-      });
-    }
-
-    const sunday = addDays(monday, 6);
-    result.push({
-      days,
-      label: `Semana del ${formatDayMonth(monday)} al ${formatDayMonth(sunday)}`,
-      scheduled,
-      completed,
-      partial,
-    });
-  }
-
-  return result;
-}
-
-/* ---------- Mejor racha ---------- */
-
-export function bestStreak(data: AlbaData, today: Date): number {
-  const earliest = earliestStartKey(data);
-  if (earliest === null) return 0;
-
-  let run = 0;
-  let best = 0;
-
-  for (let i = 0; i <= MAX_STREAK_LOOKBACK; i++) {
-    const date = addDays(today, -i);
+  const total = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const days: MonthDay[] = [];
+  let complete = 0;
+  let counted = 0;
+  for (let n = 1; n <= total; n++) {
+    const date = new Date(month.getFullYear(), month.getMonth(), n, 12);
     const key = dateKey(date);
-    if (key < earliest) break;
-
-    const stats = dayStats(data, date);
-    if (stats.total === 0) continue; // descanso: ni suma ni corta
-    if (stats.done === stats.total) {
-      run++;
-      if (run > best) best = run;
-      continue;
+    const day = key > todayKey ? null : progress(date);
+    if (day) {
+      counted++;
+      if (day.complete) complete++;
     }
-    if (i === 0) continue; // hoy aún sin terminar no corta la racha
-    run = 0;
+    days.push({ key, date, progress: day });
   }
-
-  return best;
+  return { days, complete, counted };
 }

@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import {
   DATA_KEY,
-  buildExampleHabits,
   clampValue,
   createEmptyData,
   loadStoredData,
@@ -32,8 +31,15 @@ const INITIAL: AlbaState = {
   saveError: null,
 };
 
-const SAVE_ERROR_TEXT =
-  "No se pudo guardar el cambio en este dispositivo. Exporta una copia desde Ajustes para no perderlo.";
+function saveErrorText(error: unknown): string {
+  const full =
+    error instanceof DOMException &&
+    (error.name === "QuotaExceededError" ||
+      error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+  return full
+    ? "No se guardó. No queda espacio en el navegador."
+    : "No se guardó. El navegador no deja guardar datos.";
+}
 
 let state: AlbaState = INITIAL;
 let started = false;
@@ -79,21 +85,21 @@ function start() {
 
 /** Guarda en el dispositivo y actualiza el estado. */
 function commit(nextData: AlbaData): boolean {
-  let saved = true;
+  let saveError: string | null = null;
   try {
     window.localStorage.setItem(DATA_KEY, serializeData(nextData));
-  } catch {
-    saved = false;
+  } catch (error) {
+    saveError = saveErrorText(error);
   }
   state = {
     status: "ready",
     data: nextData,
     error: null,
     canReset: false,
-    saveError: saved ? null : SAVE_ERROR_TEXT,
+    saveError,
   };
   emit();
-  return saved;
+  return saveError === null;
 }
 
 /* ---------- Acciones ---------- */
@@ -145,16 +151,63 @@ export function updateHabit(id: string, draft: HabitDraft): Habit | null {
   return updated;
 }
 
-export function deleteHabit(id: string): void {
+/** Mueve un hábito un puesto arriba (-1) o abajo (1). */
+export function moveHabit(id: string, offset: -1 | 1): void {
   if (state.status !== "ready") return;
-  const habits = state.data.habits.filter((habit) => habit.id !== id);
+  const from = state.data.habits.findIndex((habit) => habit.id === id);
+  const to = from + offset;
+  if (from === -1 || to < 0 || to >= state.data.habits.length) return;
+
+  const habits = [...state.data.habits];
+  const [moved] = habits.splice(from, 1);
+  habits.splice(to, 0, moved);
+  commit({ ...state.data, habits });
+}
+
+/** Lo que hace falta para deshacer el borrado de un hábito. */
+export type RemovedHabit = {
+  habit: Habit;
+  index: number;
+  values: Record<string, number>;
+};
+
+export function deleteHabit(id: string): RemovedHabit | null {
+  if (state.status !== "ready") return null;
+  const index = state.data.habits.findIndex((habit) => habit.id === id);
+  if (index === -1) return null;
+
+  const removed: RemovedHabit = {
+    habit: state.data.habits[index],
+    index,
+    values: {},
+  };
   const entries: AlbaData["entries"] = {};
   for (const [key, day] of Object.entries(state.data.entries)) {
-    const copy: Record<string, number> = {};
-    for (const [habitId, value] of Object.entries(day)) {
-      if (habitId !== id) copy[habitId] = value;
+    const copy = { ...day };
+    if (id in copy) {
+      removed.values[key] = copy[id];
+      delete copy[id];
     }
     if (Object.keys(copy).length > 0) entries[key] = copy;
+  }
+  commit({
+    ...state.data,
+    habits: state.data.habits.filter((habit) => habit.id !== id),
+    entries,
+  });
+  return removed;
+}
+
+/** Devuelve un hábito borrado a su sitio, con todos sus registros. */
+export function restoreHabit({ habit, index, values }: RemovedHabit): void {
+  if (state.status !== "ready") return;
+  if (state.data.habits.some((item) => item.id === habit.id)) return;
+
+  const habits = [...state.data.habits];
+  habits.splice(index, 0, habit);
+  const entries = { ...state.data.entries };
+  for (const [key, value] of Object.entries(values)) {
+    entries[key] = { ...entries[key], [habit.id]: value };
   }
   commit({ ...state.data, habits, entries });
 }
@@ -182,20 +235,8 @@ export function setHabitValue(
   commit({ ...state.data, entries });
 }
 
-export function loadExampleHabits(): boolean {
-  if (state.status !== "ready") return false;
-  const createdAt = new Date().toISOString();
-  const examples = buildExampleHabits().map((habit) => ({
-    ...habit,
-    id: makeId(),
-    createdAt,
-  }));
-  commit({ ...state.data, habits: [...state.data.habits, ...examples] });
-  return true;
-}
-
-export function replaceData(data: AlbaData): void {
-  commit({
+export function replaceData(data: AlbaData): boolean {
+  return commit({
     version: 1,
     habits: data.habits,
     entries: data.entries,
@@ -204,6 +245,16 @@ export function replaceData(data: AlbaData): void {
 
 export function resetToEmpty(): void {
   commit(createEmptyData());
+}
+
+/** Vuelve a intentar guardar lo que quedó solo en memoria. */
+export function retrySave(): boolean {
+  return state.status === "ready" && commit(state.data);
+}
+
+/** Vuelve a leer los datos del dispositivo. */
+export function reloadData(): void {
+  applyLoad(loadStoredData());
 }
 
 /* ---------- Suscripción para React ---------- */

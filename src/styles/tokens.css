@@ -1,196 +1,127 @@
-/* ============================================================
-   Alba · Tokens de diseño (ver DESIGN.md)
-   ============================================================ */
+/* Alba: tokens de diseño */
 
+/* Día */
 :root {
-  color-scheme: light;
+  --fondo: #F3F5F9;
+  --carta: #FFFFFF;
+  --tinta: #10182B;
+  --tinta2: #566074;
+  --linea: rgba(16,24,43,.09);
+  --pista: #E4E8F0;
+  --accion: #0A5FCC;
+  --sobre: #FFFFFF;
+  --error: #B3261E;
+  --sol: #FFBE45;
+  --sol2: #FFE0A0;
+  --astro: #FFD978;
+  --halo: rgba(255,214,120,.55);
+  --elegido: #FFFFFF;
+  --vidrio: linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.56));
+  --vidrio-accion: linear-gradient(180deg,rgba(38,122,228,.84),rgba(8,84,188,.86));
+  --vidrio-oscuro: rgba(20,28,50,.8);
+  --vidrio-borde: inset 0 0 0 .5px rgba(255,255,255,.75),inset 1.2px 1.4px 1px -.4px #FFFFFF,inset -1.2px -1.4px 1px -.4px rgba(255,255,255,.85),inset 0 -7px 12px -9px rgba(16,24,43,.28);
+  --vidrio-sombra: 0 10px 30px rgba(12,22,48,.17),0 1px 3px rgba(12,22,48,.12);
+  --gota: rgba(16,24,43,.09);
 
-  /* Tipografía: letra del sistema Apple (SF Pro) con caída segura */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
-  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
-    "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  /* Colores de hábito */
+  --habito-azul: #0A5FCC;
+  --habito-naranja: #B84A06;
+  --habito-indigo: #5146D9;
+  --habito-verde: #13733F;
+  --habito-rosa: #C02562;
+  --habito-turquesa: #0B6F78;
+  --habito-morado: #8A2FC2;
+  --habito-amarillo: #805A00;
+  --habito-rojo: #B3261E;
+  --habito-lima: #4A6A0E;
+  --habito-cafe: #7A4A2B;
+  --habito-gris: #4E586C;
 
-  /* Tinta */
-  --ink: #16203c;
-  --ink-2: #3c4a68;
-  --ink-3: #53617f;
-  --on-ink: #ffffff;
+  /* Cielo según el avance del día */
+  --cielo-0: linear-gradient(180deg, #2C3F78 0%, #44558F 45%, #A98FB0 70%, #F3B48F 86%);
+  --cielo-50: linear-gradient(180deg, #2C68B8 0%, #3A76C2 45%, #9CC3E8 70%, #FFDDB0 86%);
+  --cielo-100: linear-gradient(180deg, #0F63C4 0%, #1B74D4 45%, #7FBFF3 70%, #D9EFFF 86%);
+  --cielo-noche: linear-gradient(180deg, #060A17 0%, #0E1731 45%, #1E2C55 74%, #3A4A7A 88%);
 
-  /* Superficies finas */
-  --hairline: rgba(22, 32, 60, 0.09);
-  --hairline-strong: rgba(22, 32, 60, 0.16);
-  --fill: rgba(22, 32, 60, 0.06);
-  --fill-strong: rgba(22, 32, 60, 0.1);
+  /* Letra */
+  --letra: -apple-system, var(--fuente-inter, 'Inter'), 'Segoe UI', sans-serif;
+  --texto-cifra: 700 72px/1 var(--letra);
+  --texto-titulo-escritorio: 700 46px/1.12 var(--letra);
+  --texto-titulo: 700 34px/1.12 var(--letra);
+  --texto-hoja: 700 28px/1.2 var(--letra);
+  --texto-seccion: 700 20px/1.25 var(--letra);
+  --texto-cuerpo: 400 17px/1.3 var(--letra);
+  --texto-apoyo: 400 15px/1.4 var(--letra);
+  --texto-etiqueta: 500 13px/1.3 var(--letra);
 
-  /* Cristal (luz de día) */
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-bg-strong: rgba(255, 255, 255, 0.76);
-  --glass-border: rgba(255, 255, 255, 0.76);
-  --glass-highlight: rgba(255, 255, 255, 0.95);
-  --glass-shadow: 0 28px 70px -32px rgba(24, 40, 92, 0.45),
-    0 4px 16px -6px rgba(24, 40, 92, 0.12);
-  --glass-shadow-sm: 0 10px 28px -16px rgba(24, 40, 92, 0.38),
-    0 1px 4px rgba(24, 40, 92, 0.08);
-  --glass-blur: 30px;
-  --glass-sat: 180%;
-  --glass-active: rgba(255, 255, 255, 0.86);
-  --glass-control: rgba(255, 255, 255, 0.56);
-  --glass-control-border: rgba(255, 255, 255, 0.82);
-  --topbar-veil: rgba(232, 243, 255, 0.62);
-
-  /* Aro y datos */
-  --ring-track: rgba(22, 32, 60, 0.09);
-  --sun-gold: #ffc65c;
-  --sun-coral: #ff8a66;
-  --sun-rose: #ff6f9f;
-  --focus-ring: #084a9e;
-
-  /* Superficies de formularios y diálogos */
-  --overlay: rgba(8, 14, 40, 0.42);
-  --sheet-bg: rgba(248, 251, 255, 0.95);
-  --sheet-border: rgba(255, 255, 255, 0.85);
-  --field-bg: rgba(255, 255, 255, 0.8);
-  --field-border: rgba(22, 32, 60, 0.2);
-  --danger-solid: #c0392b;
-  --on-danger: #ffffff;
-
-  /* Semánticos */
-  --positive: #177e43;
-  --warning: #9a5b00;
-  --danger: #c0392b;
-
-  /* Formas */
-  --r-xl: 32px;
-  --r-lg: 26px;
-  --r-md: 18px;
-  --r-sm: 14px;
-  --r-pill: 999px;
+  /* Espacios, radios y toque */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 14px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 28px;
+  --radio-opcion: 14px;
+  --radio-selector: 18px;
+  --radio-panel: 24px;
+  --radio-hoja: 34px;
+  --toque-minimo: 44px;
 
   /* Movimiento */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 140ms;
-  --dur: 260ms;
-
-  /* Medidas */
-  --content-max: 1040px;
+  --mov-sol: 900ms cubic-bezier(.3, .9, .3, 1);
+  --mov-gota: 500ms cubic-bezier(.3, 1.3, .5, 1);
+  --mov-hoja: 380ms cubic-bezier(.2, .9, .25, 1);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Noche: pon data-tema="noche" en <html> */
+[data-tema='noche'] {
+  --fondo: #0B1122;
+  --carta: #161F36;
+  --tinta: #F2F5FC;
+  --tinta2: #A7B1C9;
+  --linea: rgba(255,255,255,.1);
+  --pista: #28334F;
+  --accion: #7DB4FF;
+  --sobre: #0B1122;
+  --error: #FF9A92;
+  --sol: #A06000;
+  --sol2: #664214;
+  --astro: #EEF1FA;
+  --halo: rgba(190,205,255,.28);
+  --elegido: #3A4869;
+  --vidrio: linear-gradient(180deg,rgba(40,53,90,.7),rgba(22,31,56,.7));
+  --vidrio-accion: linear-gradient(180deg,rgba(158,200,255,.88),rgba(108,168,250,.88));
+  --vidrio-oscuro: rgba(52,66,104,.84);
+  --vidrio-borde: inset 0 0 0 .5px rgba(255,255,255,.2),inset 1.2px 1.4px 1px -.4px rgba(255,255,255,.5),inset -1.2px -1.4px 1px -.4px rgba(255,255,255,.26);
+  --vidrio-sombra: 0 10px 30px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.3);
+  --gota: rgba(255,255,255,.15);
 
-  --ink: #f5f7ff;
-  --ink-2: #c7d0ef;
-  --ink-3: #9aa6cc;
-  --on-ink: #0b1024;
-
-  --hairline: rgba(255, 255, 255, 0.1);
-  --hairline-strong: rgba(255, 255, 255, 0.18);
-  --fill: rgba(255, 255, 255, 0.07);
-  --fill-strong: rgba(255, 255, 255, 0.12);
-
-  --glass-bg: rgba(20, 26, 60, 0.52);
-  --glass-bg-strong: rgba(24, 30, 68, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.28);
-  --glass-shadow: 0 32px 80px -28px rgba(0, 0, 0, 0.7),
-    0 4px 18px -8px rgba(0, 0, 0, 0.4);
-  --glass-shadow-sm: 0 12px 32px -16px rgba(0, 0, 0, 0.6),
-    0 1px 4px rgba(0, 0, 0, 0.3);
-  --glass-active: rgba(255, 255, 255, 0.16);
-  --glass-control: rgba(255, 255, 255, 0.1);
-  --glass-control-border: rgba(255, 255, 255, 0.2);
-  --topbar-veil: rgba(8, 12, 36, 0.62);
-
-  --ring-track: rgba(255, 255, 255, 0.12);
-  --focus-ring: #9cc7ff;
-
-  --overlay: rgba(2, 4, 14, 0.64);
-  --sheet-bg: rgba(15, 20, 48, 0.95);
-  --sheet-border: rgba(255, 255, 255, 0.16);
-  --field-bg: rgba(255, 255, 255, 0.08);
-  --field-border: rgba(255, 255, 255, 0.2);
-
-  --positive: #5ee08f;
-  --warning: #ffc266;
-  --danger: #ff7b72;
+  --habito-azul: #7DB4FF;
+  --habito-naranja: #FFB078;
+  --habito-indigo: #B0AAFF;
+  --habito-verde: #74D7A0;
+  --habito-rosa: #FF9CC0;
+  --habito-turquesa: #72D3DC;
+  --habito-morado: #DDA6FF;
+  --habito-amarillo: #F2CC60;
+  --habito-rojo: #FF9A92;
+  --habito-lima: #B7DB6A;
+  --habito-cafe: #DDB592;
+  --habito-gris: #B4BDD2;
 }
 
-/* Colores de hábito: --tint (rgb), --tint-ink (texto/icono legible),
-   --tint-deep (final del degradado al completar) */
-.tint-blue {
-  --tint: 11, 125, 255;
-  --tint-ink: #0a5ecc;
-  --tint-deep: #0848a3;
+/* Vidrio. La refracción la agrega alba-vidrio.js en Chrome y Edge. */
+.vidrio {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow: var(--vidrio-borde), var(--vidrio-sombra);
 }
-.tint-orange {
-  --tint: 255, 143, 31;
-  --tint-ink: #a84e00;
-  --tint-deep: #b35400;
-}
-.tint-indigo {
-  --tint: 108, 99, 255;
-  --tint-ink: #463fd4;
-  --tint-deep: #3a34b8;
-}
-.tint-green {
-  --tint: 45, 191, 98;
-  --tint-ink: #15703a;
-  --tint-deep: #126a38;
-}
-.tint-pink {
-  --tint: 255, 79, 135;
-  --tint-ink: #b32758;
-  --tint-deep: #a82050;
-}
-.tint-teal {
-  --tint: 18, 181, 166;
-  --tint-ink: #0a6e64;
-  --tint-deep: #0a665e;
-}
-.tint-purple {
-  --tint: 164, 92, 255;
-  --tint-ink: #6a2fcf;
-  --tint-deep: #5f28bd;
-}
-.tint-yellow {
-  --tint: 245, 180, 0;
-  --tint-ink: #7a5a00;
-  --tint-deep: #8a5f00;
-}
-.tint-red {
-  --tint: 255, 69, 58;
-  --tint-ink: #b3261e;
-  --tint-deep: #a51f18;
-}
+.vidrio.accion { background: var(--vidrio-accion); color: var(--sobre); }
+.vidrio.oscuro { background: var(--vidrio-oscuro); color: #FFFFFF; }
 
-[data-theme="dark"] .tint-blue {
-  --tint-ink: #8cc2ff;
-}
-[data-theme="dark"] .tint-orange {
-  --tint-ink: #ffb866;
-}
-[data-theme="dark"] .tint-indigo {
-  --tint-ink: #a8a1ff;
-}
-[data-theme="dark"] .tint-green {
-  --tint-ink: #7fe3a4;
-}
-[data-theme="dark"] .tint-pink {
-  --tint-ink: #ff8fb3;
-}
-[data-theme="dark"] .tint-teal {
-  --tint-ink: #6fe0d2;
-}
-[data-theme="dark"] .tint-purple {
-  --tint-ink: #c3a0ff;
-}
-[data-theme="dark"] .tint-yellow {
-  --tint-ink: #ffd666;
-}
-[data-theme="dark"] .tint-red {
-  --tint-ink: #ff8a82;
+@media (prefers-reduced-transparency: reduce) {
+  .vidrio { background: var(--carta) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .vidrio.accion { background: var(--accion) !important; }
+  .vidrio.oscuro { background: #1B2540 !important; }
 }

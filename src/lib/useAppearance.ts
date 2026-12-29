@@ -3,8 +3,7 @@
 import { useSyncExternalStore } from "react";
 import {
   APPEARANCE_KEY,
-  resolveSky,
-  themeForSky,
+  resolveTheme,
   type Appearance,
 } from "@/lib/appearance";
 
@@ -26,11 +25,7 @@ function readStored(): Appearance {
 }
 
 function apply(appearance: Appearance) {
-  const sky = resolveSky(appearance, new Date());
-  const root = document.documentElement;
-  root.dataset.appearance = appearance;
-  root.dataset.sky = sky;
-  root.dataset.theme = themeForSky(sky);
+  document.documentElement.dataset.tema = resolveTheme(appearance, new Date());
 }
 
 function notify() {
@@ -43,7 +38,7 @@ function start() {
   current = readStored();
   apply(current);
 
-  // En automático, el cielo cambia solo al pasar de tramo horario.
+  // En automático, el tema cambia solo al llegar la hora.
   window.setInterval(() => {
     if (current === "auto") apply("auto");
   }, 60_000);
