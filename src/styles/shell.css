@@ -197,3 +197,65 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* ---------- Carga de la app instalada ---------- */
+
+/* Sigue el tema del sistema, igual que la imagen de iOS que la precede.
+   Colores y tamaño en src/lib/brand.ts. */
+.splash {
+  display: none;
+}
+
+@keyframes splash-timeout {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (display-mode: standalone) {
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    justify-items: center;
+    /* Splash.tsx lee de aquí el área segura. No mueve el logo. */
+    padding-top: env(safe-area-inset-top);
+    background: #f3f5f9;
+    pointer-events: none;
+    animation: splash-timeout 200ms ease-out 5s forwards;
+    transition:
+      opacity 200ms ease-out,
+      visibility 200ms;
+  }
+
+  /* Donde iOS dibujó el logo: el centro de la pantalla, menos la distancia
+     hasta el inicio de la página. */
+  .splash svg {
+    position: absolute;
+    top: calc(
+      var(--screen-height, 100dvh) / 2 -
+        var(
+          --launch-inset,
+          max(
+            0px,
+            var(--screen-height, 100dvh) - 100dvh -
+              env(safe-area-inset-top) * 1000
+          )
+        )
+    );
+    transform: translateY(-50%);
+  }
+
+  html[data-started] .splash {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (display-mode: standalone) and (prefers-color-scheme: dark) {
+  .splash {
+    background: #0b1122;
+  }
+}
