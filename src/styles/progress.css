@@ -1,0 +1,178 @@
+/* Progreso: mes, rachas, días de la semana y hábitos. */
+
+.progress-month {
+  padding: 14px 16px 16px;
+}
+
+.progress-month__head {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding-left: 6px;
+}
+
+.progress-month__head .section-title {
+  flex: 1;
+}
+
+.progress-month__letters {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 8px 0 4px;
+  font: var(--texto-etiqueta);
+  color: var(--tinta2);
+  text-align: center;
+}
+
+.progress-month__note {
+  margin: 12px 6px 0;
+  font: var(--texto-apoyo);
+  color: var(--tinta2);
+}
+
+.progress-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  min-width: 0;
+}
+
+/* En el código va primero la etiqueta; en pantalla, la cifra. */
+.streaks,
+.facts {
+  margin: 0;
+}
+
+.streaks > div,
+.facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.streaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 18px 22px;
+}
+
+.streaks dd {
+  margin: 0;
+  font: var(--texto-hoja);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.streaks dt {
+  font: var(--texto-apoyo);
+  color: var(--tinta2);
+}
+
+.weekdays {
+  padding: 18px 22px;
+}
+
+.weekdays__bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--espacio-2);
+  margin-top: 18px;
+}
+
+.weekdays__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: var(--texto-etiqueta);
+  font-weight: 400;
+}
+
+.weekdays__track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 34px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--pista);
+}
+
+.weekdays__fill {
+  width: 100%;
+  background: var(--sol);
+}
+
+.weekdays__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.weekdays__letter {
+  color: var(--tinta2);
+}
+
+.by-habit {
+  padding: 16px 0 4px;
+}
+
+.by-habit .section-title {
+  margin: 0 22px 4px;
+}
+
+.no-history {
+  padding: 30px 24px 28px;
+  text-align: center;
+}
+
+.no-history__art {
+  display: block;
+  margin: 0 auto 18px;
+}
+
+.no-history__text {
+  max-width: 320px;
+  margin: 8px auto 20px;
+  line-height: 1.45;
+  color: var(--tinta2);
+  text-wrap: balance;
+}
+
+.no-history .button {
+  display: inline-flex;
+}
+
+/* ---------- Carga ---------- */
+
+.progress-month--bones {
+  padding: 26px 16px 24px;
+}
+
+.month-grid--bones {
+  justify-items: center;
+  row-gap: 10px;
+}
+
+.month-grid--bones .bone:first-child {
+  grid-column-start: 2;
+}
+
+.streaks--bones {
+  padding: 24px 22px;
+}
+
+.bone--month {
+  width: 170px;
+  height: 18px;
+  margin: 0 6px 34px;
+}
+.bone--day {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.bone--streak {
+  width: 96px;
+  height: 42px;
+  border-radius: 14px;
+}

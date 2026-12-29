@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ProgresoView } from "@/components/progress/ProgresoView";
+import { ProgressView } from "@/components/progress/ProgressView";
 
 export const metadata: Metadata = {
   title: "Progreso",
 };
 
 export default function ProgresoPage() {
-  return <ProgresoView />;
+  return <ProgressView />;
 }

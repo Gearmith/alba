@@ -1,114 +1,116 @@
-import { Check, Minus, Plus } from "lucide-react";
+"use client";
+
+import type { CSSProperties } from "react";
+import { CheckIcon, HabitIcon } from "@/components/ui/icons";
+import {
+  amountWithUnit,
+  clampValue,
+  formatAmount,
+  habitGoalLabel,
+  habitValue,
+  plural,
+  type AlbaData,
+} from "@/lib/alba";
+import { setHabitValue } from "@/lib/alba-store";
 import { cn } from "@/lib/cn";
-import { HABIT_ICONS, type Habit } from "@/lib/habits";
+import { dateFromKey } from "@/lib/dates";
+import { toneClass, type Habit } from "@/lib/habits";
+import { habitStreaks } from "@/lib/stats";
+import { openDetail, showNotice } from "@/lib/ui-store";
 
-type HabitRowProps = {
+/** Tocar la fila abre el detalle; tocar el botón registra. */
+export function HabitRow({
+  habit,
+  data,
+  dayKey,
+}: {
   habit: Habit;
-  value: number;
-  onChange: (value: number) => void;
-};
-
-export function HabitRow({ habit, value, onChange }: HabitRowProps) {
-  const HabitIcon = HABIT_ICONS[habit.icon];
-  const isCount = habit.type === "count";
+  data: AlbaData;
+  dayKey: string;
+}) {
+  const value = habitValue(data, dayKey, habit.id);
+  const counts = habit.type === "count";
   const complete = value >= habit.goal;
-  const percent = Math.min(100, (value / habit.goal) * 100);
-  const goalUnits = habit.goal === 1 ? habit.unitOne : habit.unitMany;
-  const stepUnits = habit.step === 1 ? habit.unitOne : habit.unitMany;
-  const doneText = habit.type === "avoid" ? "Evitado hoy" : "Hecho hoy";
-  const doneAria =
-    habit.type === "avoid"
-      ? `Marcar ${habit.name} como evitado hoy`
-      : `Marcar ${habit.name} como hecho`;
+
+  let detail = `${formatAmount(value)} de ${habitGoalLabel(habit)}`;
+  if (!counts) {
+    const { current } = habitStreaks(data, habit, dateFromKey(dayKey));
+    detail = current
+      ? plural(current, "día seguido", "días seguidos")
+      : "Sin marcar";
+  }
+
+  const record = (next: number, message: string) => {
+    setHabitValue(dayKey, habit.id, next);
+    showNotice(message, () => setHabitValue(dayKey, habit.id, value));
+  };
+
+  const handleAction = () => {
+    if (!counts) {
+      record(
+        complete ? 0 : 1,
+        `${habit.name}: ${complete ? "sin marcar" : "hecho"}`,
+      );
+    } else if (complete) {
+      openDetail(habit.id);
+    } else {
+      const next = clampValue(habit, value + habit.step);
+      record(
+        next,
+        `${habit.name}: ${formatAmount(next)} de ${formatAmount(habit.goal)}`,
+      );
+    }
+  };
+
+  let actionLabel = `Marcar ${habit.name}`;
+  if (counts) {
+    actionLabel = complete
+      ? `${habit.name}, completo. Ver detalle`
+      : `Sumar ${amountWithUnit(habit.step, habit)} a ${habit.name}`;
+  } else if (complete) {
+    actionLabel = `Desmarcar ${habit.name}`;
+  }
 
   return (
-    <li
-      className={cn(
-        "habit-row",
-        `tint-${habit.color}`,
-        complete && "is-complete",
-      )}
-    >
-      <span className="habit-icon" aria-hidden="true">
-        <HabitIcon size={22} strokeWidth={2} />
-      </span>
-
-      <div className="habit-body">
-        <p className="habit-name">{habit.name}</p>
-
-        {isCount ? (
-          <p className="habit-status">
-            <span>
-              {value} de {habit.goal} {goalUnits}
-            </span>
-            {complete && (
-              <span className="habit-status__done">
-                <Check size={13} strokeWidth={2.8} aria-hidden="true" />
-                Hecho
-              </span>
-            )}
-          </p>
-        ) : (
-          <p className="habit-status">
-            {complete ? (
-              <span className="habit-status__done">
-                <Check size={13} strokeWidth={2.8} aria-hidden="true" />
-                {doneText}
-              </span>
-            ) : (
-              <span>Aún sin marcar</span>
-            )}
-          </p>
-        )}
-
-        {isCount && (
-          <div className="habit-bar" aria-hidden="true">
-            <span
-              className="habit-bar__fill"
-              style={{ width: `${percent}%` }}
+    <div className={cn("habit-row", toneClass(habit.color))}>
+      <button
+        type="button"
+        className="habit-row__open"
+        aria-label={`Ver ${habit.name}. ${detail}`}
+        onClick={() => openDetail(habit.id)}
+      >
+        <span
+          className="habit-ring"
+          style={
+            {
+              "--arc": Math.min(1, value / habit.goal) * 131.95,
+            } as CSSProperties
+          }
+        >
+          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            <circle className="habit-ring__track" cx="24" cy="24" r="21" />
+            <circle
+              className={cn("habit-ring__arc", value === 0 && "is-empty")}
+              cx="24"
+              cy="24"
+              r="21"
             />
-          </div>
-        )}
-      </div>
-
-      {isCount ? (
-        <div
-          className="stepper"
-          role="group"
-          aria-label={`Cantidad de ${habit.name}`}
-        >
-          <button
-            type="button"
-            className="stepper__btn"
-            onClick={() => onChange(Math.max(0, value - habit.step))}
-            disabled={value <= 0}
-            aria-label={`Restar ${habit.step} ${stepUnits} a ${habit.name}`}
-          >
-            <Minus size={16} strokeWidth={2.6} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="stepper__btn"
-            onClick={() =>
-              onChange(Math.min(habit.goal, value + habit.step))
-            }
-            disabled={complete}
-            aria-label={`Sumar ${habit.step} ${stepUnits} a ${habit.name}`}
-          >
-            <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="check-button"
-          aria-pressed={complete}
-          aria-label={complete ? `Desmarcar ${habit.name}` : doneAria}
-          onClick={() => onChange(complete ? 0 : 1)}
-        >
-          <Check size={22} strokeWidth={3} aria-hidden="true" />
-        </button>
-      )}
-    </li>
+          </svg>
+          <HabitIcon name={habit.icon} size={22} />
+        </span>
+        <span className="habit-row__text">
+          <span className="habit-row__name">{habit.name}</span>
+          <span className="habit-row__detail">{detail}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        className={cn("record", complete && "is-complete")}
+        aria-label={actionLabel}
+        onClick={handleAction}
+      >
+        {complete ? <CheckIcon /> : counts ? `+${formatAmount(habit.step)}` : "Marcar"}
+      </button>
+    </div>
   );
 }

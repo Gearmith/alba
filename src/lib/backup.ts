@@ -1,4 +1,4 @@
-import { dateKey, parseAlbaData, type AlbaData } from "@/lib/alba";
+import { dateKey, parseAlbaData, plural, type AlbaData } from "@/lib/alba";
 
 /** Nombre del archivo: alba-copia-2026-12-26.json */
 export function backupFilename(date = new Date()): string {
@@ -35,10 +35,6 @@ export function parseBackup(text: string): BackupResult {
     };
   }
   return parseAlbaData(raw, { requireApp: true });
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 /** «4 hábitos y 12 días con registros» (sin punto final). */

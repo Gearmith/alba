@@ -1,9 +1,7 @@
+import { HABIT_ICON_NAMES } from "@/lib/habit-icons";
 import {
   HABIT_COLORS,
-  HABIT_ICON_NAMES,
   HABIT_TYPES,
-  WEEKDAY_LETTERS,
-  WEEKDAY_NAMES,
   type Habit,
   type HabitColor,
   type HabitIconName,
@@ -12,6 +10,9 @@ import {
 
 export const DATA_KEY = "alba-data";
 export const DATA_VERSION = 1 as const;
+
+/** Lo máximo que admiten la meta y el paso. */
+export const MAX_AMOUNT = 99999;
 
 const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -57,11 +58,6 @@ export function addDays(date: Date, days: number): Date {
   );
 }
 
-export function lowerFirst(text: string): string {
-  if (!text) return text;
-  return text.charAt(0).toLocaleLowerCase("es") + text.slice(1);
-}
-
 /* ---------- Hábitos y registros ---------- */
 
 export function habitStartKey(habit: Habit): string {
@@ -87,9 +83,14 @@ export function habitValue(
   return data.entries[key]?.[habitId] ?? 0;
 }
 
+/** Deja dos decimales, los que admite el formulario. */
+export function roundAmount(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function clampValue(habit: Habit, value: number): number {
   if (!Number.isFinite(value)) return 0;
-  return Math.min(habit.goal, Math.max(0, Math.floor(value)));
+  return Math.min(habit.goal, Math.max(0, roundAmount(value)));
 }
 
 export function isComplete(habit: Habit, value: number): boolean {
@@ -113,252 +114,34 @@ export function dayStats(data: AlbaData, date: Date): DayStats {
   return { total: habits.length, done, ratio: sum / habits.length };
 }
 
-/* ---------- Frase del día ---------- */
+/* ---------- Textos ---------- */
 
-export function joinWithY(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+/** «1 día», «3 días» */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
-export function buildPendingSentence(
-  data: AlbaData,
-  date: Date,
-  habits: Habit[],
+/** 0.5 → «0,5» */
+export function formatAmount(value: number): string {
+  return String(roundAmount(value)).replace(".", ",");
+}
+
+/** «1 vaso», «2,5 km» */
+export function amountWithUnit(
+  value: number,
+  habit: Pick<Habit, "unitOne" | "unitMany">,
 ): string {
-  const key = dateKey(date);
-  const countParts: Array<{ text: string; plural: boolean }> = [];
-  const otherNames: string[] = [];
-
-  for (const habit of habits) {
-    const value = habitValue(data, key, habit.id);
-    if (value >= habit.goal) continue;
-
-    if (habit.type === "count") {
-      const remaining = habit.goal - value;
-      const unit = remaining === 1 ? habit.unitOne : habit.unitMany;
-      countParts.push({
-        text: `${remaining} ${unit} para ${lowerFirst(habit.name)}`,
-        plural: remaining !== 1,
-      });
-    } else {
-      otherNames.push(lowerFirst(habit.name));
-    }
-  }
-
-  if (countParts.length === 0 && otherNames.length === 0) {
-    return "Has completado todos tus hábitos de hoy.";
-  }
-
-  const pieces: string[] = [];
-  if (countParts.length > 0) {
-    const verb = countParts.some((part) => part.plural)
-      ? "Te faltan"
-      : "Te falta";
-    pieces.push(
-      `${verb} ${joinWithY(countParts.map((part) => part.text))}.`,
-    );
-  }
-  if (otherNames.length > 0) {
-    const verb = countParts.length > 0 ? "También te falta" : "Te falta";
-    pieces.push(`${verb} ${joinWithY(otherNames)}.`);
-  }
-  return pieces.join(" ");
+  return `${formatAmount(value)} ${value === 1 ? habit.unitOne : habit.unitMany}`;
 }
 
-export type TodayMessage = {
-  total: number;
-  done: number;
-  ratio: number;
-  title: string;
-  sentence: string;
-};
-
-export function todayMessage(data: AlbaData, date: Date): TodayMessage {
-  const habits = habitsForDate(data, date);
-  const key = dateKey(date);
-  const total = habits.length;
-  const done = habits.filter(
-    (habit) => habitValue(data, key, habit.id) >= habit.goal,
-  ).length;
-  const ratio =
-    total === 0
-      ? 0
-      : habits.reduce(
-          (sum, habit) =>
-            sum + Math.min(1, habitValue(data, key, habit.id) / habit.goal),
-          0,
-        ) / total;
-
-  const title =
-    total > 0 && done === total
-      ? "Día completo"
-      : `${done} de ${total} ${total === 1 ? "hábito hecho" : "hábitos hechos"}`;
-
-  return { total, done, ratio, title, sentence: buildPendingSentence(data, date, habits) };
-}
-
-/* ---------- Semana y racha ---------- */
-
-export type WeekDay = {
-  key: string;
-  letter: string;
-  name: string;
-  date: Date;
-  ratio: number;
-  hasHabits: boolean;
-  isToday: boolean;
-  isFuture: boolean;
-};
-
-export type WeekSummary = {
-  days: WeekDay[];
-  streak: number;
-};
-
-export function computeStreak(data: AlbaData, today: Date): number {
-  if (data.habits.length === 0) return 0;
-
-  const startKeys = data.habits.map(habitStartKey).sort();
-  const earliest = startKeys[0] ?? "0000-00-00";
-  const todayKey = dateKey(today);
-
-  // Si hoy toca y aún no está completo, la racha se cuenta hasta ayer.
-  let day = addDays(today, 0);
-  const todayStats = dayStats(data, day);
-  const todayPending =
-    todayStats.total > 0 && todayStats.done < todayStats.total;
-  if (todayPending) day = addDays(day, -1);
-
-  let streak = 0;
-  for (let i = 0; i < 730; i++) {
-    const key = dateKey(day);
-    if (key < earliest || key > todayKey) break;
-    const stats = dayStats(data, day);
-    if (stats.total === 0) {
-      // Día de descanso: ni suma ni corta la racha.
-      day = addDays(day, -1);
-      continue;
-    }
-    if (stats.done === stats.total) {
-      streak++;
-      day = addDays(day, -1);
-      continue;
-    }
-    break;
-  }
-  return streak;
-}
-
-export function weekSummary(data: AlbaData, today: Date): WeekSummary {
-  const todayKey = dateKey(today);
-  const monday = addDays(today, -weekdayIndex(today));
-  const days: WeekDay[] = [];
-
-  for (let i = 0; i < 7; i++) {
-    const date = addDays(monday, i);
-    const key = dateKey(date);
-    const stats = dayStats(data, date);
-    const isFuture = key > todayKey;
-    days.push({
-      key,
-      letter: WEEKDAY_LETTERS[i],
-      name: WEEKDAY_NAMES[i],
-      date,
-      ratio: isFuture ? 0 : stats.ratio,
-      hasHabits: stats.total > 0,
-      isToday: key === todayKey,
-      isFuture,
-    });
-  }
-
-  return { days, streak: computeStreak(data, today) };
-}
-
-/* ---------- Textos para Ajustes ---------- */
-
-export function scheduleLabel(weekdays: number[]): string {
-  const sorted = [...weekdays].sort((a, b) => a - b);
-  if (sorted.length === 7) return "Todos los días";
-  if (sorted.length === 5 && sorted.every((day, index) => day === index)) {
-    return "Entre semana";
-  }
-  if (sorted.length === 2 && sorted[0] === 5 && sorted[1] === 6) {
-    return "Fines de semana";
-  }
-  return sorted.map((day) => WEEKDAY_NAMES[day] ?? "?").join(", ");
-}
-
-export function habitGoalLabel(habit: Habit): string {
+/** «8 vasos», «Una vez» o «Evitar» */
+export function habitGoalLabel(
+  habit: Pick<Habit, "type" | "goal" | "unitOne" | "unitMany">,
+): string {
   if (habit.type === "count") {
-    const unit = habit.goal === 1 ? habit.unitOne : habit.unitMany;
-    return `${habit.goal} ${unit} al día`;
+    return amountWithUnit(habit.goal, habit);
   }
-  if (habit.type === "check") return "Hecho o no hecho";
-  return "Evitar";
-}
-
-export function habitMeta(habit: Habit): string {
-  return `${habitGoalLabel(habit)} · ${scheduleLabel(habit.weekdays)}`;
-}
-
-/* ---------- Ejemplos (para rellenar la primera vez) ---------- */
-
-export function buildExampleHabits(): Habit[] {
-  const createdAt = new Date().toISOString();
-  return [
-    {
-      id: "ejemplo-agua",
-      name: "Beber agua",
-      icon: "droplets",
-      color: "blue",
-      type: "count",
-      goal: 8,
-      step: 1,
-      unitOne: "vaso",
-      unitMany: "vasos",
-      weekdays: [...ALL_WEEKDAYS],
-      createdAt,
-    },
-    {
-      id: "ejemplo-ejercicio",
-      name: "Hacer ejercicio",
-      icon: "dumbbell",
-      color: "orange",
-      type: "count",
-      goal: 30,
-      step: 5,
-      unitOne: "minuto",
-      unitMany: "minutos",
-      weekdays: [...ALL_WEEKDAYS],
-      createdAt,
-    },
-    {
-      id: "ejemplo-concentracion",
-      name: "Concentrarme",
-      icon: "focus",
-      color: "indigo",
-      type: "count",
-      goal: 25,
-      step: 5,
-      unitOne: "minuto",
-      unitMany: "minutos",
-      weekdays: [...ALL_WEEKDAYS],
-      createdAt,
-    },
-    {
-      id: "ejemplo-nofumar",
-      name: "No fumar",
-      icon: "cigarette-off",
-      color: "green",
-      type: "avoid",
-      goal: 1,
-      step: 1,
-      unitOne: "vez",
-      unitMany: "veces",
-      weekdays: [...ALL_WEEKDAYS],
-      createdAt,
-    },
-  ];
+  return habit.type === "avoid" ? "Evitar" : "Una vez";
 }
 
 /* ---------- Validación y carga ---------- */
@@ -369,6 +152,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asText(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value.trim() : fallback;
+}
+
+/** Meta o paso guardado; null si no sirve. */
+function asAmount(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const amount = roundAmount(value);
+  return amount > 0 && amount <= MAX_AMOUNT ? amount : null;
 }
 
 function isHabitColor(value: unknown): value is HabitColor {
@@ -466,23 +256,12 @@ export function parseAlbaData(
     let unitMany = "veces";
 
     if (type === "count") {
-      const rawGoal = item.goal;
-      if (
-        typeof rawGoal !== "number" ||
-        !Number.isInteger(rawGoal) ||
-        rawGoal < 1 ||
-        rawGoal > 9999
-      ) {
+      const rawGoal = asAmount(item.goal);
+      if (rawGoal === null) {
         return { ok: false, error: `La meta de «${name}» no es válida.` };
       }
       goal = rawGoal;
-      step =
-        typeof item.step === "number" &&
-        Number.isInteger(item.step) &&
-        item.step >= 1 &&
-        item.step <= goal
-          ? item.step
-          : 1;
+      step = asAmount(item.step) ?? 1;
       unitOne = asText(item.unitOne).slice(0, 24) || "vez";
       unitMany =
         asText(item.unitMany).slice(0, 24) ||
