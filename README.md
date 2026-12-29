@@ -24,8 +24,9 @@ servidores ni base de datos. El sol sube a medida que cumples lo del día.
   - Registrar, añadir y borrar se pueden deshacer desde el aviso.
 - **Etapa 3 · Avisos según tus datos** — pendiente: avisos útiles a partir de
   tus registros.
-- **Etapa 4 · Instalar como app (PWA) y sin conexión** — pendiente: añadir a
-  la pantalla de inicio y funcionar sin internet.
+- **Etapa 4 · Instalar como app (PWA) y sin conexión** — en curso: ya se puede
+  añadir a la pantalla de inicio, con su icono y su pantalla de carga. Falta
+  que abra sin internet.
 - **Etapa 5 · Pulido y extras** — pendiente.
 
 La dirección visual y las reglas de diseño están en [`DESIGN.md`](./DESIGN.md).

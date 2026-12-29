@@ -9,6 +9,8 @@ El sol sube a medida que cumples tus hábitos. El cielo pone el color; lo demás
 ## Reglas
 
 - **Cielo:** solo en Hoy y en la pantalla de error. El fondo pasa de `--cielo-0` a `--cielo-50` y `--cielo-100` según el avance del día; de noche es `--cielo-noche` con luna y estrellas. Hay una marca en el recorrido por cada hábito.
+- **Logo:** el sol de Hoy sobre el horizonte, con el cielo de `--cielo-0`. Un solo dibujo, en `src/lib/brand.ts`; de ahí salen los iconos y la carga. No estaba en la entrega del diseñador.
+- **Carga:** en la app instalada, el logo a 112 px sobre `--fondo` hasta que la app responde. Sigue el tema del sistema, como la imagen de inicio de iOS.
 - **Vidrio:** solo para lo que flota: barra, botón de nuevo hábito, botones de arriba en las hojas, «Volver a hoy» y avisos. Nunca en filas, calendario, gráficas, botones principales de una hoja ni encima de otro vidrio. En Chrome y Edge, `src/lib/vidrio.ts` añade la refracción.
 - **Sol:** `--sol` queda reservado para días completos y barras; `--sol2`, para días a medias.
 - **Color de hábito:** doce tonos. Al 10 % de día y al 17 % de noche sirve de fondo para su botón.
@@ -37,7 +39,7 @@ Tranquila y directa. Dice qué falta, no regaña: «Te falta 1 hábito», no «N
 | --- | --- |
 | Tokens | `src/styles/tokens.css` |
 | Piezas comunes | `src/styles/base.css`, `src/components/ui/` |
-| Barra, avisos, error | `src/styles/shell.css`, `src/components/shell/` |
+| Barra, avisos, error, carga | `src/styles/shell.css`, `src/components/shell/` |
 | Hoy | `src/styles/today.css`, `src/components/today/` |
 | Progreso | `src/styles/progress.css`, `src/components/progress/` |
 | Ajustes | `src/styles/settings.css`, `src/components/settings/` |
