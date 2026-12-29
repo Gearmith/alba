@@ -1,0 +1,171 @@
+/* ============================================================
+   Alba · El cielo vivo
+   Las variables --sky-* las define [data-sky] en <html>.
+   ============================================================ */
+
+[data-sky="dawn"] {
+  --sky-base: linear-gradient(180deg, #7f90ea 0%, #b7a8f0 30%, #f6bfd8 62%, #ffd9b8 100%);
+  --sky-glow: radial-gradient(46% 40% at 72% 84%, rgba(255, 232, 176, 0.96) 0%, rgba(255, 210, 170, 0.4) 46%, rgba(255, 210, 170, 0) 74%);
+  --blob-a: #ffd0a2;
+  --blob-b: #cbb9ff;
+  --blob-c: #ffb5d0;
+  --blob-opacity: 0.6;
+  --stars-opacity: 0;
+  --page-bg: #7f90ea;
+}
+
+[data-sky="day"] {
+  --sky-base: linear-gradient(180deg, #6fb0fb 0%, #a6d2ff 36%, #dceeff 68%, #fff5e6 100%);
+  --sky-glow: radial-gradient(42% 36% at 84% 6%, rgba(255, 247, 214, 0.96) 0%, rgba(255, 247, 214, 0) 72%);
+  --blob-a: #fff3da;
+  --blob-b: #ffe0b8;
+  --blob-c: #cfe8ff;
+  --blob-opacity: 0.55;
+  --stars-opacity: 0;
+  --page-bg: #a6d2ff;
+}
+
+[data-sky="dusk"] {
+  --sky-base: linear-gradient(180deg, #6f7ddc 0%, #b48fe0 32%, #ff9fa8 64%, #ffc98f 100%);
+  --sky-glow: radial-gradient(46% 40% at 20% 84%, rgba(255, 224, 160, 0.96) 0%, rgba(255, 196, 140, 0.42) 46%, rgba(255, 196, 140, 0) 74%);
+  --blob-a: #ffb58c;
+  --blob-b: #d9a6ff;
+  --blob-c: #ffd0a0;
+  --blob-opacity: 0.55;
+  --stars-opacity: 0;
+  --page-bg: #6f7ddc;
+}
+
+[data-sky="night"] {
+  --sky-base: linear-gradient(180deg, #050a1f 0%, #0a1334 34%, #17205a 66%, #2f2560 100%);
+  --sky-glow: radial-gradient(30% 26% at 80% 13%, rgba(190, 205, 255, 0.4) 0%, rgba(190, 205, 255, 0) 70%);
+  --blob-a: #2a3f95;
+  --blob-b: #5a3aa3;
+  --blob-c: #1b5f85;
+  --blob-opacity: 0.4;
+  --stars-opacity: 1;
+  --page-bg: #0a1334;
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--sky-base);
+}
+
+.sky__glow {
+  position: absolute;
+  inset: 0;
+  background: var(--sky-glow);
+  transition: opacity 800ms ease;
+}
+
+.sky__blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: var(--blob-opacity, 0.5);
+  will-change: transform;
+}
+
+.sky__blob--a {
+  width: 48vmax;
+  height: 34vmax;
+  left: -12vmax;
+  bottom: -10vmax;
+  background: var(--blob-a);
+  animation: sky-drift-a 46s ease-in-out infinite alternate;
+}
+
+.sky__blob--b {
+  width: 38vmax;
+  height: 30vmax;
+  right: -10vmax;
+  top: -10vmax;
+  background: var(--blob-b);
+  animation: sky-drift-b 58s ease-in-out infinite alternate;
+}
+
+.sky__blob--c {
+  width: 30vmax;
+  height: 26vmax;
+  left: 24%;
+  top: 26%;
+  background: var(--blob-c);
+  animation: sky-drift-c 64s ease-in-out infinite alternate;
+}
+
+@keyframes sky-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(7vmax, -3vmax, 0) scale(1.08);
+  }
+}
+
+@keyframes sky-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-6vmax, 4vmax, 0) scale(1.05);
+  }
+}
+
+@keyframes sky-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4vmax, 5vmax, 0) scale(0.94);
+  }
+}
+
+.sky__stars {
+  position: absolute;
+  inset: 0 0 42% 0;
+  opacity: var(--stars-opacity, 0);
+  transition: opacity 900ms ease;
+  background-image:
+    radial-gradient(1.4px 1.4px at 8% 14%, rgba(255, 255, 255, 0.9) 50%, transparent 52%),
+    radial-gradient(1px 1px at 17% 34%, rgba(255, 255, 255, 0.55) 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 26% 9%, rgba(255, 255, 255, 0.85) 50%, transparent 52%),
+    radial-gradient(1px 1px at 35% 26%, rgba(255, 255, 255, 0.6) 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 44% 12%, rgba(255, 255, 255, 0.75) 50%, transparent 52%),
+    radial-gradient(1px 1px at 52% 32%, rgba(255, 255, 255, 0.5) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 61% 7%, rgba(255, 255, 255, 0.85) 50%, transparent 52%),
+    radial-gradient(1px 1px at 69% 24%, rgba(255, 255, 255, 0.55) 50%, transparent 52%),
+    radial-gradient(1.3px 1.3px at 77% 38%, rgba(255, 255, 255, 0.6) 50%, transparent 52%),
+    radial-gradient(1px 1px at 86% 15%, rgba(255, 255, 255, 0.7) 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 93% 30%, rgba(255, 255, 255, 0.6) 50%, transparent 52%),
+    radial-gradient(1px 1px at 6% 42%, rgba(255, 255, 255, 0.45) 50%, transparent 52%),
+    radial-gradient(1px 1px at 58% 44%, rgba(255, 255, 255, 0.4) 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 31% 44%, rgba(255, 255, 255, 0.45) 50%, transparent 52%);
+}
+
+.sky__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky__blob {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* Sin desenfoque disponible: cielos un poco más planos pero legibles */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sky__blob {
+    filter: blur(48px);
+  }
+}

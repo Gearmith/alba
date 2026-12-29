@@ -1,0 +1,196 @@
+/* ============================================================
+   Alba · Tokens de diseño (ver DESIGN.md)
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Tipografía: letra del sistema Apple (SF Pro) con caída segura */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Tinta */
+  --ink: #16203c;
+  --ink-2: #3c4a68;
+  --ink-3: #53617f;
+  --on-ink: #ffffff;
+
+  /* Superficies finas */
+  --hairline: rgba(22, 32, 60, 0.09);
+  --hairline-strong: rgba(22, 32, 60, 0.16);
+  --fill: rgba(22, 32, 60, 0.06);
+  --fill-strong: rgba(22, 32, 60, 0.1);
+
+  /* Cristal (luz de día) */
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-strong: rgba(255, 255, 255, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.76);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 28px 70px -32px rgba(24, 40, 92, 0.45),
+    0 4px 16px -6px rgba(24, 40, 92, 0.12);
+  --glass-shadow-sm: 0 10px 28px -16px rgba(24, 40, 92, 0.38),
+    0 1px 4px rgba(24, 40, 92, 0.08);
+  --glass-blur: 30px;
+  --glass-sat: 180%;
+  --glass-active: rgba(255, 255, 255, 0.86);
+  --glass-control: rgba(255, 255, 255, 0.56);
+  --glass-control-border: rgba(255, 255, 255, 0.82);
+  --topbar-veil: rgba(232, 243, 255, 0.62);
+
+  /* Aro y datos */
+  --ring-track: rgba(22, 32, 60, 0.09);
+  --sun-gold: #ffc65c;
+  --sun-coral: #ff8a66;
+  --sun-rose: #ff6f9f;
+  --focus-ring: #084a9e;
+
+  /* Superficies de formularios y diálogos */
+  --overlay: rgba(8, 14, 40, 0.42);
+  --sheet-bg: rgba(248, 251, 255, 0.95);
+  --sheet-border: rgba(255, 255, 255, 0.85);
+  --field-bg: rgba(255, 255, 255, 0.8);
+  --field-border: rgba(22, 32, 60, 0.2);
+  --danger-solid: #c0392b;
+  --on-danger: #ffffff;
+
+  /* Semánticos */
+  --positive: #177e43;
+  --warning: #9a5b00;
+  --danger: #c0392b;
+
+  /* Formas */
+  --r-xl: 32px;
+  --r-lg: 26px;
+  --r-md: 18px;
+  --r-sm: 14px;
+  --r-pill: 999px;
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+
+  /* Medidas */
+  --content-max: 1040px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink: #f5f7ff;
+  --ink-2: #c7d0ef;
+  --ink-3: #9aa6cc;
+  --on-ink: #0b1024;
+
+  --hairline: rgba(255, 255, 255, 0.1);
+  --hairline-strong: rgba(255, 255, 255, 0.18);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-strong: rgba(255, 255, 255, 0.12);
+
+  --glass-bg: rgba(20, 26, 60, 0.52);
+  --glass-bg-strong: rgba(24, 30, 68, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.28);
+  --glass-shadow: 0 32px 80px -28px rgba(0, 0, 0, 0.7),
+    0 4px 18px -8px rgba(0, 0, 0, 0.4);
+  --glass-shadow-sm: 0 12px 32px -16px rgba(0, 0, 0, 0.6),
+    0 1px 4px rgba(0, 0, 0, 0.3);
+  --glass-active: rgba(255, 255, 255, 0.16);
+  --glass-control: rgba(255, 255, 255, 0.1);
+  --glass-control-border: rgba(255, 255, 255, 0.2);
+  --topbar-veil: rgba(8, 12, 36, 0.62);
+
+  --ring-track: rgba(255, 255, 255, 0.12);
+  --focus-ring: #9cc7ff;
+
+  --overlay: rgba(2, 4, 14, 0.64);
+  --sheet-bg: rgba(15, 20, 48, 0.95);
+  --sheet-border: rgba(255, 255, 255, 0.16);
+  --field-bg: rgba(255, 255, 255, 0.08);
+  --field-border: rgba(255, 255, 255, 0.2);
+
+  --positive: #5ee08f;
+  --warning: #ffc266;
+  --danger: #ff7b72;
+}
+
+/* Colores de hábito: --tint (rgb), --tint-ink (texto/icono legible),
+   --tint-deep (final del degradado al completar) */
+.tint-blue {
+  --tint: 11, 125, 255;
+  --tint-ink: #0a5ecc;
+  --tint-deep: #0848a3;
+}
+.tint-orange {
+  --tint: 255, 143, 31;
+  --tint-ink: #a84e00;
+  --tint-deep: #b35400;
+}
+.tint-indigo {
+  --tint: 108, 99, 255;
+  --tint-ink: #463fd4;
+  --tint-deep: #3a34b8;
+}
+.tint-green {
+  --tint: 45, 191, 98;
+  --tint-ink: #15703a;
+  --tint-deep: #126a38;
+}
+.tint-pink {
+  --tint: 255, 79, 135;
+  --tint-ink: #b32758;
+  --tint-deep: #a82050;
+}
+.tint-teal {
+  --tint: 18, 181, 166;
+  --tint-ink: #0a6e64;
+  --tint-deep: #0a665e;
+}
+.tint-purple {
+  --tint: 164, 92, 255;
+  --tint-ink: #6a2fcf;
+  --tint-deep: #5f28bd;
+}
+.tint-yellow {
+  --tint: 245, 180, 0;
+  --tint-ink: #7a5a00;
+  --tint-deep: #8a5f00;
+}
+.tint-red {
+  --tint: 255, 69, 58;
+  --tint-ink: #b3261e;
+  --tint-deep: #a51f18;
+}
+
+[data-theme="dark"] .tint-blue {
+  --tint-ink: #8cc2ff;
+}
+[data-theme="dark"] .tint-orange {
+  --tint-ink: #ffb866;
+}
+[data-theme="dark"] .tint-indigo {
+  --tint-ink: #a8a1ff;
+}
+[data-theme="dark"] .tint-green {
+  --tint-ink: #7fe3a4;
+}
+[data-theme="dark"] .tint-pink {
+  --tint-ink: #ff8fb3;
+}
+[data-theme="dark"] .tint-teal {
+  --tint-ink: #6fe0d2;
+}
+[data-theme="dark"] .tint-purple {
+  --tint-ink: #c3a0ff;
+}
+[data-theme="dark"] .tint-yellow {
+  --tint-ink: #ffd666;
+}
+[data-theme="dark"] .tint-red {
+  --tint-ink: #ff8a82;
+}
