@@ -21,7 +21,11 @@ servidores ni base de datos. El sol sube a medida que cumples lo del día.
     la semana van mejor y cumplimiento por hábito en 30 días. Hoy no cuenta en
     las medias.
   - **Ajustes**: apariencia, hábitos y su orden, y copia de seguridad.
-  - Registrar, añadir y borrar se pueden deshacer desde el aviso.
+  - Cambiar la meta, el tipo o los días vale desde hoy: los días anteriores se
+    quedan como estaban.
+  - **Pausar y archivar** desde el detalle, sin perder historial ni racha.
+  - Registrar, añadir, pausar, archivar y borrar se pueden deshacer desde el
+    aviso.
 - **Etapa 3 · Avisos según tus datos** — pendiente: avisos útiles a partir de
   tus registros.
 - **Etapa 4 · Instalar como app (PWA) y sin conexión** — en curso: ya se puede
@@ -35,6 +39,9 @@ La dirección visual y las reglas de diseño están en [`DESIGN.md`](./DESIGN.md
 
 - Se guardan en `localStorage` con la clave `alba-data`, como
   `{ version: 1, habits, entries }`, en el navegador donde uses Alba.
+- Cada hábito puede llevar además `past` (reglas anteriores, con la fecha hasta
+  la que valieron), `breaks` (pausas) y `archived`. Son opcionales: los datos
+  de antes se leen igual.
 - No se envían a ningún servidor. Si borras los datos del navegador, se
   pierden; por eso existe **Exportar copia** en Ajustes → Copia de seguridad.
 - La copia exportada se llama `alba-copia-AAAA-MM-DD.json` y lleva
@@ -59,6 +66,7 @@ Otros comandos:
 ```bash
 npm run lint       # revisión de código
 npm run typecheck  # revisión de tipos
+npm test           # pruebas del historial, las pausas y las copias
 npm run build      # compilación de producción
 ```
 

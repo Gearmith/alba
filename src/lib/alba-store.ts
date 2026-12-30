@@ -3,14 +3,26 @@
 import { useSyncExternalStore } from "react";
 import {
   DATA_KEY,
+  addDays,
   clampValue,
   createEmptyData,
+  dateKey,
+  habitStartKey,
+  habitValue,
+  isComplete,
+  isScheduled,
   loadStoredData,
   makeId,
   serializeData,
   type AlbaData,
   type LoadResult,
 } from "@/lib/alba";
+import {
+  breaksAfterPause,
+  breaksAfterResume,
+  habitOn,
+  pastAfterChange,
+} from "@/lib/habit-history";
 import type { Habit, HabitDraft } from "@/lib/habits";
 
 export type AlbaState = {
@@ -120,25 +132,33 @@ export function updateHabit(id: string, draft: HabitDraft): Habit | null {
   const existing = state.data.habits.find((habit) => habit.id === id);
   if (!existing) return null;
 
+  const todayKey = dateKey(new Date());
+  // Al viajar, puede haber registros anteriores a la fecha local de creación.
+  const startKey = Object.keys(state.data.entries).reduce(
+    (first, key) =>
+      key < first && id in state.data.entries[key] ? key : first,
+    habitStartKey(existing),
+  );
+  const past = pastAfterChange(existing, draft, todayKey, startKey);
+  const { breaks, archived, createdAt } = existing;
   const updated: Habit = {
     ...draft,
     id,
-    createdAt: existing.createdAt,
+    createdAt,
+    ...(past && { past }),
+    ...(breaks && { breaks }),
+    ...(archived && { archived }),
   };
 
-  // Ajustar los registros guardados a la nueva meta y al nuevo tipo.
-  const entries: AlbaData["entries"] = {};
-  for (const [key, day] of Object.entries(state.data.entries)) {
-    const copy: Record<string, number> = {};
-    for (const [habitId, value] of Object.entries(day)) {
-      if (habitId !== id) {
-        copy[habitId] = value;
-        continue;
-      }
-      const clamped = clampValue(updated, value);
-      if (clamped > 0) copy[id] = clamped;
-    }
-    if (Object.keys(copy).length > 0) entries[key] = copy;
+  // Lo de hoy se ajusta a la meta nueva; los días anteriores no se tocan.
+  const entries = { ...state.data.entries };
+  for (const [key, day] of Object.entries(entries)) {
+    if (key < todayKey || !(id in day)) continue;
+    const { [id]: value, ...rest } = day;
+    const clamped = clampValue(updated, value);
+    if (clamped > 0) rest[id] = clamped;
+    if (Object.keys(rest).length > 0) entries[key] = rest;
+    else delete entries[key];
   }
 
   commit({
@@ -151,12 +171,77 @@ export function updateHabit(id: string, draft: HabitDraft): Habit | null {
   return updated;
 }
 
-/** Mueve un hábito un puesto arriba (-1) o abajo (1). */
+/* ---------- Pausar y archivar ---------- */
+
+type Rest = Pick<Habit, "breaks" | "archived">;
+
+/** Cambia la pausa de un hábito. Devuelve cómo deshacerlo. */
+function setRest(id: string, change: (habit: Habit) => Rest) {
+  if (state.status !== "ready") return null;
+  const habit = state.data.habits.find((item) => item.id === id);
+  if (!habit) return null;
+
+  const write = ({ breaks, archived }: Rest) =>
+    commit({
+      ...state.data,
+      habits: state.data.habits.map((item) => {
+        if (item.id !== id) return item;
+        const next = { ...item };
+        delete next.breaks;
+        delete next.archived;
+        return {
+          ...next,
+          ...(breaks && { breaks }),
+          ...(archived && { archived }),
+        };
+      }),
+    });
+  write(change(habit));
+  return () => {
+    if (state.status === "ready") write(habit);
+  };
+}
+
+/** Si lo de hoy ya está cumplido, la pausa empieza mañana y hoy cuenta. */
+function breakStart(habit: Habit): string {
+  const today = new Date();
+  const key = dateKey(today);
+  const done =
+    isScheduled(habit, today) &&
+    isComplete(habit, habitValue(state.data, key, habit.id));
+  return done ? dateKey(addDays(today, 1)) : key;
+}
+
+export function pauseHabit(id: string) {
+  return setRest(id, (habit) => ({
+    breaks: breaksAfterPause(habit, breakStart(habit)),
+    archived: habit.archived,
+  }));
+}
+
+/** Lo saca de Hoy sin perder su historial. */
+export function archiveHabit(id: string) {
+  return setRest(id, (habit) => ({
+    breaks: breaksAfterPause(habit, breakStart(habit)),
+    archived: true,
+  }));
+}
+
+/** Vuelve desde hoy, tanto de una pausa como del archivo. */
+export function resumeHabit(id: string) {
+  return setRest(id, (habit) => ({
+    breaks: breaksAfterResume(habit, dateKey(new Date())),
+  }));
+}
+
+/** Mueve un hábito un puesto arriba (-1) o abajo (1), sin contar archivados. */
 export function moveHabit(id: string, offset: -1 | 1): void {
   if (state.status !== "ready") return;
   const from = state.data.habits.findIndex((habit) => habit.id === id);
-  const to = from + offset;
-  if (from === -1 || to < 0 || to >= state.data.habits.length) return;
+  if (from === -1) return;
+  let to = from + offset;
+  while (state.data.habits[to]?.archived) to += offset;
+  if (to < 0 || to >= state.data.habits.length) return;
 
   const habits = [...state.data.habits];
   const [moved] = habits.splice(from, 1);
@@ -221,7 +306,7 @@ export function setHabitValue(
   const habit = state.data.habits.find((item) => item.id === habitId);
   if (!habit) return;
 
-  const clamped = clampValue(habit, value);
+  const clamped = clampValue(habitOn(habit, date), value);
   const previous = state.data.entries[date]?.[habitId] ?? 0;
   if (previous === clamped) return;
 

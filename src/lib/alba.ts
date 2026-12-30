@@ -1,11 +1,15 @@
+import { habitOn, isOnBreak } from "@/lib/habit-history";
 import { HABIT_ICON_NAMES } from "@/lib/habit-icons";
 import {
   HABIT_COLORS,
   HABIT_TYPES,
   type Habit,
+  type HabitBreak,
   type HabitColor,
   type HabitIconName,
+  type HabitRule,
   type HabitType,
+  type PastRule,
 } from "@/lib/habits";
 
 export const DATA_KEY = "alba-data";
@@ -65,14 +69,25 @@ export function habitStartKey(habit: Habit): string {
   return Number.isNaN(created.getTime()) ? "0000-00-00" : dateKey(created);
 }
 
-/** Hábitos que tocan ese día y ya existían (no salen antes de crearse). */
-export function habitsForDate(data: AlbaData, date: Date): Habit[] {
-  const weekday = weekdayIndex(date);
+/** Si ese día tocaba: ya existía, no estaba en pausa y era uno de sus días. */
+export function isScheduled(habit: Habit, date: Date): boolean {
   const key = dateKey(date);
-  return data.habits.filter(
-    (habit) =>
-      habit.weekdays.includes(weekday) && habitStartKey(habit) <= key,
+  return (
+    habitStartKey(habit) <= key &&
+    !isOnBreak(habit, key) &&
+    habitOn(habit, key).weekdays.includes(weekdayIndex(date))
   );
+}
+
+/**
+ * Hábitos que tocan ese día, con la meta que tenían entonces. Para mirar días
+ * posteriores a `date`, usar el hábito de `data.habits`.
+ */
+export function habitsForDate(data: AlbaData, date: Date): Habit[] {
+  const key = dateKey(date);
+  return data.habits
+    .filter((habit) => isScheduled(habit, date))
+    .map((habit) => habitOn(habit, key));
 }
 
 export function habitValue(
@@ -182,6 +197,69 @@ function isHabitType(value: unknown): value is HabitType {
   );
 }
 
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function isDateKey(value: unknown): value is string {
+  return typeof value === "string" && DATE_KEY.test(value);
+}
+
+/** Tipo, meta, unidad y días guardados; null si la meta no sirve. */
+function parseRule(
+  item: Record<string, unknown>,
+  type: HabitType,
+): HabitRule | null {
+  const picked = new Set<number>(
+    Array.isArray(item.weekdays)
+      ? item.weekdays.filter((day) => ALL_WEEKDAYS.includes(day))
+      : [],
+  );
+  const weekdays =
+    picked.size > 0 ? [...picked].sort((a, b) => a - b) : [...ALL_WEEKDAYS];
+
+  if (type !== "count") {
+    return { type, goal: 1, step: 1, unitOne: "vez", unitMany: "veces", weekdays };
+  }
+  const goal = asAmount(item.goal);
+  if (goal === null) return null;
+  const unitOne = asText(item.unitOne).slice(0, 24) || "vez";
+  return {
+    type,
+    goal,
+    step: asAmount(item.step) ?? 1,
+    unitOne,
+    unitMany:
+      asText(item.unitMany).slice(0, 24) ||
+      (unitOne === "vez" ? "veces" : `${unitOne}s`),
+    weekdays,
+  };
+}
+
+/** Reglas anteriores. Las que no se entienden se ignoran. */
+function parsePast(raw: unknown): PastRule[] {
+  if (!Array.isArray(raw)) return [];
+  const byDate = new Map<string, PastRule>();
+  for (const item of raw) {
+    if (!isRecord(item) || !isDateKey(item.until) || !isHabitType(item.type)) {
+      continue;
+    }
+    const rule = parseRule(item, item.type);
+    if (rule) byDate.set(item.until, { ...rule, until: item.until });
+  }
+  return [...byDate.values()].sort((a, b) => (a.until < b.until ? -1 : 1));
+}
+
+/** Pausas. Las que no se entienden se ignoran. */
+function parseBreaks(raw: unknown): HabitBreak[] {
+  if (!Array.isArray(raw)) return [];
+  const breaks: HabitBreak[] = [];
+  for (const item of raw) {
+    if (!isRecord(item) || !isDateKey(item.from)) continue;
+    const { from, to } = item;
+    if (to === null || (isDateKey(to) && from < to)) breaks.push({ from, to });
+  }
+  return breaks.sort((a, b) => (a.from < b.from ? -1 : 1));
+}
+
 export type ParseResult =
   | { ok: true; data: AlbaData; exportedAt: string | null }
   | { ok: false; error: string };
@@ -248,48 +326,15 @@ export function parseAlbaData(
         error: `El hábito «${name}» tiene un tipo que Alba no conoce.`,
       };
     }
-    const type = item.type;
-
-    let goal = 1;
-    let step = 1;
-    let unitOne = "vez";
-    let unitMany = "veces";
-
-    if (type === "count") {
-      const rawGoal = asAmount(item.goal);
-      if (rawGoal === null) {
-        return { ok: false, error: `La meta de «${name}» no es válida.` };
-      }
-      goal = rawGoal;
-      step = asAmount(item.step) ?? 1;
-      unitOne = asText(item.unitOne).slice(0, 24) || "vez";
-      unitMany =
-        asText(item.unitMany).slice(0, 24) ||
-        (unitOne === "vez" ? "veces" : `${unitOne}s`);
+    const rule = parseRule(item, item.type);
+    if (!rule) {
+      return { ok: false, error: `La meta de «${name}» no es válida.` };
     }
 
     const color: HabitColor = isHabitColor(item.color) ? item.color : "blue";
     const icon: HabitIconName = isHabitIcon(item.icon)
       ? item.icon
       : "droplets";
-
-    let weekdays = [...ALL_WEEKDAYS];
-    if (Array.isArray(item.weekdays)) {
-      const picked = new Set<number>();
-      for (const day of item.weekdays) {
-        if (
-          typeof day === "number" &&
-          Number.isInteger(day) &&
-          day >= 0 &&
-          day <= 6
-        ) {
-          picked.add(day);
-        }
-      }
-      if (picked.size > 0) {
-        weekdays = [...picked].sort((a, b) => a - b);
-      }
-    }
 
     const rawCreatedAt = asText(item.createdAt);
     const createdDate = new Date(rawCreatedAt);
@@ -298,19 +343,23 @@ export function parseAlbaData(
         ? createdDate.toISOString()
         : new Date().toISOString();
 
+    const past = parsePast(item.past);
+    const breaks = parseBreaks(item.breaks);
+    // Un archivado sin pausa abierta seguiría saliendo en Hoy.
+    const archived =
+      item.archived === true && breaks.some(({ to }) => to === null);
+
     ids.add(id);
     habits.push({
       id,
       name,
       icon,
       color,
-      type,
-      goal,
-      step,
-      unitOne,
-      unitMany,
-      weekdays,
+      ...rule,
       createdAt,
+      ...(past.length > 0 && { past }),
+      ...(breaks.length > 0 && { breaks }),
+      ...(archived && { archived }),
     });
   }
 
@@ -331,7 +380,7 @@ export function parseAlbaData(
     }
 
     for (const key of dateKeys) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+      if (!DATE_KEY.test(key)) continue;
       const rawDay = rawEntries[key];
       if (!isRecord(rawDay)) continue;
 
@@ -341,7 +390,7 @@ export function parseAlbaData(
         if (!habit || typeof rawValue !== "number" || !Number.isFinite(rawValue)) {
           continue;
         }
-        const value = clampValue(habit, rawValue);
+        const value = clampValue(habitOn(habit, key), rawValue);
         if (value > 0) day[habitId] = value;
       }
       if (Object.keys(day).length > 0) entries[key] = day;

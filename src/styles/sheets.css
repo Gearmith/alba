@@ -246,6 +246,10 @@
   font-weight: 600;
 }
 
+.detail__note {
+  margin-top: 0;
+}
+
 /* ---------- Formulario ---------- */
 
 .name-field {

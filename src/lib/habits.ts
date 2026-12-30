@@ -52,11 +52,8 @@ export const HABIT_TYPE_INFO: Record<
   avoid: { title: "Evitar", help: "Lo marcas al final del día si lo evitaste." },
 };
 
-export type Habit = {
-  id: string;
-  name: string;
-  icon: HabitIconName;
-  color: HabitColor;
+/** Lo que decide si un día toca y si está completo. */
+export type HabitRule = {
   type: HabitType;
   /** Meta diaria, hasta con dos decimales. En «check» y «avoid» siempre es 1. */
   goal: number;
@@ -66,10 +63,28 @@ export type Habit = {
   unitMany: string;
   /** 0 = lunes … 6 = domingo */
   weekdays: number[];
-  createdAt: string;
 };
 
-export type HabitDraft = Omit<Habit, "id" | "createdAt">;
+/** Regla que valió hasta el día anterior a `until`. */
+export type PastRule = HabitRule & { until: string };
+
+/** Pausa desde `from` hasta el día anterior a `to`; null si sigue abierta. */
+export type HabitBreak = { from: string; to: string | null };
+
+export type HabitDraft = HabitRule & {
+  name: string;
+  icon: HabitIconName;
+  color: HabitColor;
+};
+
+export type Habit = HabitDraft & {
+  id: string;
+  createdAt: string;
+  /** De la más antigua a la más reciente. Ver `habit-history.ts`. */
+  past?: PastRule[];
+  breaks?: HabitBreak[];
+  archived?: true;
+};
 
 export const WEEKDAY_LETTERS = ["L", "M", "X", "J", "V", "S", "D"] as const;
 export const WEEKDAY_NAMES = [

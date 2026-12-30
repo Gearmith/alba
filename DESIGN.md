@@ -17,6 +17,8 @@ El sol sube a medida que cumples tus hábitos. El cielo pone el color; lo demás
 - **Iconos:** 89, por tema, en `src/lib/habit-icons.ts`: 24 px con línea de 1,9. El icono sale del nombre hasta que se elige uno a mano; después ya no cambia.
 - **Formulario:** todo se puede escribir a mano (unidad, singular, meta y paso, hasta con dos decimales). Los errores aparecen al intentar guardar, debajo de su campo. Un nombre repetido avisa, pero no bloquea.
 - **Muchos hábitos:** con más de 8, las marcas del cielo pasan de 7 a 4 px; con más de 24, no se muestran. El orden se cambia en Ajustes.
+- **Historial:** cambiar la meta, el tipo, la unidad o los días vale desde hoy; el formulario lo dice al tocarlos. El nombre, el icono y el color cambian en todo.
+- **Pausa y archivo:** en el detalle, debajo del mes. Si lo de hoy ya está cumplido, empiezan mañana. En Ajustes, un hábito en pausa sigue en la lista y los archivados van aparte.
 - **Letra:** SF en iPhone y Mac, Inter en el resto. La jerarquía sale del tamaño y del peso.
 - **Tema:** `data-tema="dia|noche"` en `<html>`. En automático, la noche va de 18:00 a 6:00.
 - **Ancho:** menos de 800 px, una columna y barra abajo; desde 800 px, dos columnas, barra arriba y hojas centradas de 460 px.

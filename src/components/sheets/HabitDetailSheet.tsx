@@ -11,9 +11,20 @@ import {
   habitValue,
   type AlbaData,
 } from "@/lib/alba";
-import { setHabitValue } from "@/lib/alba-store";
+import {
+  archiveHabit,
+  pauseHabit,
+  resumeHabit,
+  setHabitValue,
+} from "@/lib/alba-store";
 import { cn } from "@/lib/cn";
-import { dateFromKey, longDate, monthTitle } from "@/lib/dates";
+import {
+  dateFromKey,
+  dayAndMonth,
+  longDate,
+  monthTitle,
+} from "@/lib/dates";
+import { habitOn, isOnBreak, openBreak } from "@/lib/habit-history";
 import { toneClass, type Habit } from "@/lib/habits";
 import {
   RECENT_DAYS,
@@ -22,10 +33,10 @@ import {
   habitStreaks,
   monthSummary,
 } from "@/lib/stats";
-import { closeSheet, openForm } from "@/lib/ui-store";
+import { closeSheet, openForm, showNotice } from "@/lib/ui-store";
 
 export function HabitDetailSheet({
-  habit,
+  habit: current,
   data,
   now,
   dayKey,
@@ -38,15 +49,22 @@ export function HabitDetailSheet({
   const titleId = useId();
   const key = dayKey ?? dateKey(now);
   const date = dateFromKey(key);
-  const scheduled = habitProgress(data, habit, date) !== null;
+  // Un día pasado se ve y se corrige con la meta que tenía entonces.
+  const habit = habitOn(current, key);
+  const pause = openBreak(current);
+  const scheduled = habitProgress(data, current, date) !== null;
   const value = habitValue(data, key, habit.id);
   const complete = value >= habit.goal;
-  const streaks = habitStreaks(data, habit, now);
+  const streaks = habitStreaks(data, current, now);
   const month = monthSummary(date, now, (day) =>
-    habitProgress(data, habit, day),
+    habitProgress(data, current, day),
   );
   const digits = formatAmount(value);
   const change = (next: number) => setHabitValue(key, habit.id, next);
+  const finish = (undo: (() => void) | null, text: string) => {
+    closeSheet();
+    if (undo) showNotice(text, undo);
+  };
 
   return (
     <Sheet
@@ -80,7 +98,11 @@ export function HabitDetailSheet({
         </div>
 
         {!scheduled && (
-          <p className="detail__off">Este día no toca. Descansa.</p>
+          <p className="detail__off">
+            {isOnBreak(habit, key)
+              ? "Este día está en pausa. Tu racha sigue igual."
+              : "Este día no toca. Descansa."}
+          </p>
         )}
 
         {scheduled && habit.type === "count" && (
@@ -140,7 +162,7 @@ export function HabitDetailSheet({
           </div>
           <div>
             <dt>Últimos {RECENT_DAYS} días</dt>
-            <dd>{habitRate(data, habit, now)}</dd>
+            <dd>{habitRate(data, current, now)}</dd>
           </div>
         </dl>
 
@@ -148,6 +170,46 @@ export function HabitDetailSheet({
           <h3 className="detail__month-title">{monthTitle(date)}</h3>
           <MonthGrid days={month.days} />
         </section>
+
+        <section className="panel panel--list" aria-label="Pausar o archivar">
+          {pause ? (
+            <button
+              type="button"
+              className="list-action"
+              onClick={() =>
+                finish(resumeHabit(habit.id), `${habit.name} vuelve desde hoy`)
+              }
+            >
+              {habit.archived ? "Recuperar" : "Reanudar"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="list-action"
+              onClick={() =>
+                finish(pauseHabit(habit.id), `${habit.name} está en pausa`)
+              }
+            >
+              Pausar
+            </button>
+          )}
+          {!habit.archived && (
+            <button
+              type="button"
+              className="list-action"
+              onClick={() =>
+                finish(archiveHabit(habit.id), `${habit.name} se archivó`)
+              }
+            >
+              Archivar
+            </button>
+          )}
+        </section>
+        <p className="group-note detail__note">
+          {pause
+            ? `${habit.archived ? "Archivado" : "En pausa"} desde el ${dayAndMonth(dateFromKey(pause.from))}. Su historial sigue aquí.`
+            : "Pausar es para volver pronto. Archivar lo guarda en Ajustes. Ninguno borra su historial ni corta la racha."}
+        </p>
       </div>
     </Sheet>
   );

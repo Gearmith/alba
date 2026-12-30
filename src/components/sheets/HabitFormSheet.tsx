@@ -20,6 +20,7 @@ import {
   useAlba,
 } from "@/lib/alba-store";
 import { cn } from "@/lib/cn";
+import { sameRule } from "@/lib/habit-history";
 import { HABIT_ICONS } from "@/lib/habit-icons";
 import {
   COLOR_LABELS,
@@ -34,6 +35,7 @@ import {
   toneClass,
   type Habit,
   type HabitColor,
+  type HabitDraft,
   type HabitIconName,
   type HabitType,
 } from "@/lib/habits";
@@ -145,6 +147,19 @@ export function HabitFormSheet({ habit }: { habit: Habit | null }) {
         : [...draft.weekdays, day].sort((a, b) => a - b),
     });
 
+  const next: HabitDraft = {
+    name,
+    icon,
+    color: draft.color,
+    type: draft.type,
+    weekdays: draft.weekdays,
+    ...(draft.type === "count"
+      ? { goal: goal ?? 0, step: step ?? 0, ...readUnit(draft.count) }
+      : { goal: 1, step: 1, unitOne: "vez", unitMany: "veces" }),
+  };
+  const ruleChanged =
+    habit !== null && !badCount && !badDays && !sameRule(habit, next);
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (badName || badCount || badDays) {
@@ -154,16 +169,6 @@ export function HabitFormSheet({ habit }: { habit: Habit | null }) {
       else daysRef.current?.querySelector("button")?.focus();
       return;
     }
-    const next = {
-      name,
-      icon,
-      color: draft.color,
-      type: draft.type,
-      weekdays: draft.weekdays,
-      ...(draft.type === "count"
-        ? { goal, step, ...readUnit(draft.count) }
-        : { goal: 1, step: 1, unitOne: "vez", unitMany: "veces" }),
-    };
     const saved = habit ? updateHabit(habit.id, next) : addHabit(next);
     if (!saved) return;
     closeSheet();
@@ -356,14 +361,26 @@ export function HabitFormSheet({ habit }: { habit: Habit | null }) {
             </p>
           )}
 
+          {ruleChanged && (
+            <p className="form__help" role="status">
+              Vale desde hoy. Los días anteriores se quedan como estaban.
+            </p>
+          )}
+
           {habit && (
-            <button
-              type="button"
-              className="button button--danger"
-              onClick={handleDelete}
-            >
-              Borrar hábito
-            </button>
+            <>
+              <button
+                type="button"
+                className="button button--danger"
+                onClick={handleDelete}
+              >
+                Borrar hábito
+              </button>
+              <p className="form__help">
+                Borrar quita también su historial. Para conservarlo, archívalo
+                desde su detalle.
+              </p>
+            </>
           )}
         </div>
 
