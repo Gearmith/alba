@@ -9,8 +9,9 @@ import { habitGoalLabel, plural } from "@/lib/alba";
 import { useAlba } from "@/lib/alba-store";
 import { APPEARANCE_LABELS, type Appearance } from "@/lib/appearance";
 import { backupFilename, serializeBackup } from "@/lib/backup";
+import { openBreak } from "@/lib/habit-history";
 import { toneClass } from "@/lib/habits";
-import { openForm, showNotice } from "@/lib/ui-store";
+import { openDetail, openForm, showNotice } from "@/lib/ui-store";
 import { useAppearance } from "@/lib/useAppearance";
 
 const APPEARANCES = (["auto", "light", "dark"] as Appearance[]).map(
@@ -22,7 +23,9 @@ export function SettingsView() {
   const { appearance, setAppearance } = useAppearance();
   const { pickFile, importUi } = useBackupImport();
   const ready = status === "ready";
-  const canSort = data.habits.length > 1;
+  const habits = data.habits.filter((habit) => !habit.archived);
+  const archived = data.habits.filter((habit) => habit.archived);
+  const canSort = habits.length > 1;
   const [sortRequested, setSortRequested] = useState(false);
   const sorting = sortRequested && canSort;
 
@@ -56,7 +59,7 @@ export function SettingsView() {
       <div className="group-head">
         <h2 className="group-head__title">
           {ready
-            ? plural(data.habits.length, "hábito", "hábitos")
+            ? plural(habits.length, "hábito", "hábitos")
             : "Tus hábitos"}
         </h2>
         {canSort && (
@@ -71,19 +74,23 @@ export function SettingsView() {
         )}
       </div>
       <section className="panel panel--list" aria-label="Tus hábitos">
-        {sorting && <HabitSorter habits={data.habits} />}
-        {!sorting && data.habits.map((habit) => (
+        {sorting && <HabitSorter habits={habits} />}
+        {!sorting && habits.map((habit) => (
           <button
             key={habit.id}
             type="button"
             className={`list-row ${toneClass(habit.color)}`}
-            onClick={() => openForm(habit.id)}
+            onClick={() =>
+              openBreak(habit) ? openDetail(habit.id) : openForm(habit.id)
+            }
           >
             <span className="list-row__icon">
               <HabitIcon name={habit.icon} />
             </span>
             <span className="list-row__name">{habit.name}</span>
-            <span className="list-row__value">{habitGoalLabel(habit)}</span>
+            <span className="list-row__value">
+              {openBreak(habit) ? "En pausa" : habitGoalLabel(habit)}
+            </span>
             <ChevronIcon />
           </button>
         ))}
@@ -96,6 +103,28 @@ export function SettingsView() {
           Nuevo hábito
         </button>
       </section>
+
+      {archived.length > 0 && (
+        <>
+          <h2 className="group-title group-title--spaced">Archivados</h2>
+          <section className="panel panel--list" aria-label="Archivados">
+            {archived.map((habit) => (
+              <button
+                key={habit.id}
+                type="button"
+                className={`list-row ${toneClass(habit.color)}`}
+                onClick={() => openDetail(habit.id)}
+              >
+                <span className="list-row__icon">
+                  <HabitIcon name={habit.icon} />
+                </span>
+                <span className="list-row__name">{habit.name}</span>
+                <ChevronIcon />
+              </button>
+            ))}
+          </section>
+        </>
+      )}
 
       <h2 className="group-title group-title--spaced">Copia de seguridad</h2>
       <section className="panel panel--list" aria-label="Copia de seguridad">

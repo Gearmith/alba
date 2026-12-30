@@ -16,6 +16,7 @@ import {
 } from "@/lib/alba";
 import { useAlba } from "@/lib/alba-store";
 import { dateFromKey, longDate, monthTitle, weekdayPlural } from "@/lib/dates";
+import { habitOn, isOnBreak } from "@/lib/habit-history";
 import { WEEKDAY_LETTERS } from "@/lib/habits";
 import { dayProgress, earliestStartKey, monthSummary } from "@/lib/stats";
 import { openForm, selectDay, useUi } from "@/lib/ui-store";
@@ -50,6 +51,11 @@ export function TodayView() {
   const stats = dayStats(data, date);
   const month = monthSummary(date, now, (day) => dayProgress(data, day));
   const choose = (key: string) => selectDay(key === todayKey ? null : key);
+  const resting = data.habits.some(
+    (habit) =>
+      isOnBreak(habit, dayKey) &&
+      habitOn(habit, dayKey).weekdays.includes(weekdayIndex(date)),
+  );
   const beforeStart = dayKey < (earliestStartKey(data) ?? dayKey);
 
   return (
@@ -86,7 +92,9 @@ export function TodayView() {
             <p className="free-day__text">
               {beforeStart
                 ? "Todavía no tenías hábitos."
-                : `Ningún hábito toca los ${weekdayPlural(weekdayIndex(date))}. Descansa: tu racha sigue igual.`}
+                : resting
+                  ? "Lo que tocaba está en pausa o archivado. Tu racha sigue igual."
+                  : `Ningún hábito toca los ${weekdayPlural(weekdayIndex(date))}. Descansa: tu racha sigue igual.`}
             </p>
             {isToday && (
               <button

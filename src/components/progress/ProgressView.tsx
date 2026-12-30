@@ -89,6 +89,7 @@ export function ProgressView() {
   );
   const summary = monthSummary(month, now, (day) => dayProgress(data, day));
   const streaks = totalStreaks(data, now);
+  const habits = data.habits.filter((habit) => !habit.archived);
 
   const openDay = (key: string) => {
     selectDay(key === dateKey(now) ? null : key);
@@ -147,26 +148,28 @@ export function ProgressView() {
             </div>
           </dl>
           <WeekdayBars data={data} today={now} />
-          <section className="panel by-habit">
-            <h2 className="section-title">Por hábito, {RECENT_DAYS} días</h2>
-            {data.habits.map((habit) => (
-              <button
-                key={habit.id}
-                type="button"
-                className={`list-row list-row--wide ${toneClass(habit.color)}`}
-                onClick={() => openDetail(habit.id)}
-              >
-                <span className="list-row__icon">
-                  <HabitIcon name={habit.icon} />
-                </span>
-                <span className="list-row__name">{habit.name}</span>
-                <span className="list-row__value">
-                  {habitRate(data, habit, now)}
-                </span>
-                <ChevronIcon />
-              </button>
-            ))}
-          </section>
+          {habits.length > 0 && (
+            <section className="panel by-habit">
+              <h2 className="section-title">Por hábito, {RECENT_DAYS} días</h2>
+              {habits.map((habit) => (
+                <button
+                  key={habit.id}
+                  type="button"
+                  className={`list-row list-row--wide ${toneClass(habit.color)}`}
+                  onClick={() => openDetail(habit.id)}
+                >
+                  <span className="list-row__icon">
+                    <HabitIcon name={habit.icon} />
+                  </span>
+                  <span className="list-row__name">{habit.name}</span>
+                  <span className="list-row__value">
+                    {habitRate(data, habit, now)}
+                  </span>
+                  <ChevronIcon />
+                </button>
+              ))}
+            </section>
+          )}
         </div>
       </div>
     </div>

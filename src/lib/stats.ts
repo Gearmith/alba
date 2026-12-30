@@ -5,10 +5,12 @@ import {
   dayStats,
   habitStartKey,
   habitValue,
+  isScheduled,
   weekdayIndex,
   type AlbaData,
 } from "@/lib/alba";
 import { weekdayPlural } from "@/lib/dates";
+import { habitOn } from "@/lib/habit-history";
 
 /** Días cerrados que mira el porcentaje de cada hábito (hoy no cuenta). */
 export const RECENT_DAYS = 30;
@@ -41,14 +43,11 @@ export function habitProgress(
   habit: Habit,
   date: Date,
 ): Progress {
+  if (!isScheduled(habit, date)) return null;
   const key = dateKey(date);
-  if (key < habitStartKey(habit)) return null;
-  if (!habit.weekdays.includes(weekdayIndex(date))) return null;
   const value = habitValue(data, key, habit.id);
-  return {
-    ratio: Math.min(1, value / habit.goal),
-    complete: value >= habit.goal,
-  };
+  const { goal } = habitOn(habit, key);
+  return { ratio: Math.min(1, value / goal), complete: value >= goal };
 }
 
 /** true si ya terminó algún día con hábitos. */
@@ -115,7 +114,10 @@ export function habitStreaks(
 
 /* ---------- Por hábito ---------- */
 
-/** «90%» de los últimos 30 días cerrados, o «Nuevo» si aún no hay ninguno. */
+/**
+ * «90%» de los últimos 30 días cerrados. Si no tocó ninguno, «Nuevo» o, cuando
+ * ya existía antes (por una pausa), «Sin días».
+ */
 export function habitRate(data: AlbaData, habit: Habit, today: Date): string {
   let scheduled = 0;
   let completed = 0;
@@ -125,7 +127,10 @@ export function habitRate(data: AlbaData, habit: Habit, today: Date): string {
     scheduled++;
     if (day.complete) completed++;
   }
-  if (scheduled === 0) return "Nuevo";
+  if (scheduled === 0) {
+    const windowStart = dateKey(addDays(today, -RECENT_DAYS));
+    return habitStartKey(habit) >= windowStart ? "Nuevo" : "Sin días";
+  }
   return `${Math.round((completed / scheduled) * 100)}%`;
 }
 
